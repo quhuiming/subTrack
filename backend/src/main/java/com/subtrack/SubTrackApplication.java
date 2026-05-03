@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @EnableScheduling
-@MapperScan("com.subtrack.**")
+@MapperScan("com.subtrack")
 @ConfigurationPropertiesScan
 @SpringBootApplication
 public class SubTrackApplication {
