@@ -131,4 +131,4 @@ CREATE TABLE budget (
 );
 
 INSERT INTO sys_user (id, username, password, nickname, avatar, email, mobile, status, created_at, updated_at, deleted)
-VALUES (1, 'demo', '$2a$10$4/VQEYYaVghl5MTSluGvseLhI3Kj5L2tq8k.UVh5yjEeZLkacLd/S', '林然', NULL, NULL, NULL, 'ACTIVE', NOW(), NOW(), 0);
+VALUES (1, 'demo', '$2a$10$E4ioZ0F72rlgdOUxuamm1emae778go43LPwly/hUJfiMOtOcCAo0S', '林然', NULL, NULL, NULL, 'ACTIVE', NOW(), NOW(), 0);
