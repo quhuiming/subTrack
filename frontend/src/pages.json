@@ -1,0 +1,32 @@
+{
+  "pages": [
+    { "path": "pages/login/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/home/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/subscription/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/subscription/edit", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/subscription/detail", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/bill/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/bill/detail", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/statistics/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/profile/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/settings/category", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/settings/category-edit", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/settings/payment", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/settings/payment-edit", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/settings/budget", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/settings/reminder", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/settings/notifications", "style": { "navigationStyle": "custom" } }
+  ],
+  "tabBar": {
+    "color": "#7A8496",
+    "selectedColor": "#009F95",
+    "backgroundColor": "#FFFFFF",
+    "list": [
+      { "pagePath": "pages/home/index", "text": "首页" },
+      { "pagePath": "pages/subscription/index", "text": "订阅" },
+      { "pagePath": "pages/bill/index", "text": "账单" },
+      { "pagePath": "pages/statistics/index", "text": "统计" },
+      { "pagePath": "pages/profile/index", "text": "我的" }
+    ]
+  }
+}
