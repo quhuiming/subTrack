@@ -14,3 +14,40 @@ MVP 目标：
 - 中文设计方案：`SubTrack_MVP设计方案_中文.md`
 - Superpowers 设计文档：`docs/superpowers/specs/2026-05-04-subtrack-mvp-design.md`
 - Superpowers 实施计划：`docs/superpowers/plans/2026-05-04-subtrack-mvp-implementation.md`
+
+## Local Development
+
+Start dependencies:
+
+```powershell
+docker compose up -d
+```
+
+Start backend:
+
+```powershell
+cd backend
+mvn spring-boot:run
+```
+
+Start frontend H5:
+
+```powershell
+cd frontend
+npm run dev:h5
+```
+
+Demo login:
+
+- username: `demo`
+- password: `password123`
+
+## Verification
+
+```powershell
+cd backend
+mvn test
+cd ..\frontend
+npm run typecheck
+npm run build:h5
+```
