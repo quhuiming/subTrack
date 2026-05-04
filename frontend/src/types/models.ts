@@ -58,6 +58,7 @@ export interface Bill {
   id: number
   subscriptionId?: number
   billName: string
+  billType: string
   amount: number
   currency: string
   dueDate: string
@@ -72,6 +73,7 @@ export interface Dashboard {
   monthlyPaid: number
   pendingBillCount: number
   upcomingSubscriptionCount: number
+  monthlyBudget: number
   budgetUsageRate: number
   upcomingSubscriptions: Subscription[]
   recentBills: Bill[]

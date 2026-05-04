@@ -13,7 +13,7 @@ onShow(load)
 </script>
 
 <template>
-  <view class="page">
+  <view class="page settings-page">
     <text class="title">分类管理</text>
     <view v-for="item in records" :key="item.id" class="card row">
       <text>{{ item.name }}</text>
@@ -23,4 +23,16 @@ onShow(load)
   </view>
 </template>
 
-<style scoped>.row{display:flex;justify-content:space-between;align-items:center}.actions{display:flex;gap:16rpx}.actions button{height:56rpx;padding:0 18rpx;border-radius:12rpx;background:#f6f8fb;color:#475467;font-size:24rpx}</style>
+<style scoped>
+.settings-page {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 54rpx 30rpx 170rpx;
+  background:
+    radial-gradient(circle at 12% 6%, rgba(0, 159, 149, 0.12), transparent 34%),
+    linear-gradient(180deg, #fbfcfd 0%, #f4f7fb 100%);
+}
+.row{display:flex;justify-content:space-between;align-items:center}.actions{display:flex;gap:16rpx}.actions button{height:56rpx;padding:0 18rpx;border-radius:12rpx;background:#f6f8fb;color:#475467;font-size:24rpx}
+</style>

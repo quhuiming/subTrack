@@ -83,7 +83,7 @@ const chooseTab = (tab: 'PENDING' | 'PAID' | 'ALL') => { activeTab.value = tab; 
 </script>
 
 <template>
-  <view class="page">
+  <view class="page bill-page">
     <view class="topbar">
       <text class="screen-title">账单</text>
       <view class="bell" @tap="goAdd">+</view>
@@ -140,6 +140,16 @@ const chooseTab = (tab: 'PENDING' | 'PAID' | 'ALL') => { activeTab.value = tab; 
 </template>
 
 <style scoped>
+.bill-page {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 54rpx 30rpx 170rpx;
+  background:
+    radial-gradient(circle at 12% 6%, rgba(0, 159, 149, 0.12), transparent 34%),
+    linear-gradient(180deg, #fbfcfd 0%, #f4f7fb 100%);
+}
 .bill-head {
   display: flex;
   align-items: center;

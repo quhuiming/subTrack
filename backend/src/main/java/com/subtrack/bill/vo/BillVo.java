@@ -7,6 +7,7 @@ public record BillVo(
     Long id,
     Long subscriptionId,
     String billName,
+    String billType,
     BigDecimal amount,
     String currency,
     LocalDate dueDate,

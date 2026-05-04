@@ -45,25 +45,27 @@ public class StatisticsService {
         List<BillRecord> bills = billsInRange(ym.atDay(1), ym.plusMonths(1).atDay(1));
         BigDecimal expected = sum(bills.stream().filter(b -> !BillStatus.CANCELLED.name().equals(b.getStatus())).toList());
         BigDecimal paid = sum(bills.stream().filter(b -> BillStatus.PAID.name().equals(b.getStatus())).toList());
-        long pending = bills.stream().filter(b -> BillStatus.PENDING.name().equals(b.getStatus())).count();
-        List<Subscription> upcoming = subscriptionMapper.selectList(new LambdaQueryWrapper<Subscription>()
+        long pending = bills.stream()
+            .filter(b -> BillStatus.PENDING.name().equals(b.getStatus()) || BillStatus.OVERDUE.name().equals(b.getStatus()))
+            .count();
+        List<Subscription> upcomingAll = subscriptionMapper.selectList(new LambdaQueryWrapper<Subscription>()
             .eq(Subscription::getUserId, UserContext.userId())
             .eq(Subscription::getDeleted, 0)
             .eq(Subscription::getStatus, SubscriptionStatus.ACTIVE.name())
             .between(Subscription::getNextBillingDate, LocalDate.now(), LocalDate.now().plusDays(7))
-            .orderByAsc(Subscription::getNextBillingDate)
-            .last("limit 20"))
+            .orderByAsc(Subscription::getNextBillingDate))
             .stream()
             .filter(subscription -> !hasPaidCurrentBill(subscription))
-            .limit(3)
             .toList();
+        List<Subscription> upcoming = upcomingAll.stream().limit(3).toList();
         List<BillVo> recent = billMapper.selectList(new LambdaQueryWrapper<BillRecord>()
                 .eq(BillRecord::getUserId, UserContext.userId())
                 .eq(BillRecord::getDeleted, 0)
                 .orderByDesc(BillRecord::getCreatedAt)
-                .last("limit 3"))
+                .last("limit 4"))
             .stream().map(billService::toVo).toList();
-        return new DashboardVo(expected, paid, pending, (long) upcoming.size(), budgetUsage(paid, ym), upcoming.stream().map(this::subVo).toList(), recent);
+        BigDecimal monthlyBudget = monthlyBudget(ym);
+        return new DashboardVo(expected, paid, pending, (long) upcomingAll.size(), monthlyBudget, budgetUsage(paid, monthlyBudget), upcoming.stream().map(this::subVo).toList(), recent);
     }
 
     public StatisticsOverviewVo overview(String month) {
@@ -71,7 +73,7 @@ public class StatisticsService {
         BigDecimal monthly = sum(billsInRange(ym.atDay(1), ym.plusMonths(1).atDay(1)));
         BigDecimal annual = sum(billsInRange(LocalDate.of(ym.getYear(), 1, 1), LocalDate.of(ym.getYear() + 1, 1, 1)).stream()
             .filter(b -> BillStatus.PAID.name().equals(b.getStatus())).toList());
-        return new StatisticsOverviewVo(monthly, annual, budgetUsage(monthly, ym));
+        return new StatisticsOverviewVo(monthly, annual, budgetUsage(monthly, monthlyBudget(ym)));
     }
 
     public List<CategoryShareVo> categoryShare(String month) {
@@ -139,10 +141,15 @@ public class StatisticsService {
         return bills.stream().map(BillRecord::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    private BigDecimal budgetUsage(BigDecimal paid, YearMonth ym) {
+    private BigDecimal monthlyBudget(YearMonth ym) {
         Budget budget = budgetService.currentBudget(ym.toString());
-        if (budget == null || budget.getAmount().compareTo(BigDecimal.ZERO) <= 0) return BigDecimal.ZERO;
-        return paid.multiply(BigDecimal.valueOf(100)).divide(budget.getAmount(), 2, RoundingMode.HALF_UP);
+        if (budget == null || budget.getEnabled() == 0) return BigDecimal.ZERO;
+        return budget.getAmount();
+    }
+
+    private BigDecimal budgetUsage(BigDecimal paid, BigDecimal budgetAmount) {
+        if (budgetAmount.compareTo(BigDecimal.ZERO) <= 0) return BigDecimal.ZERO;
+        return paid.multiply(BigDecimal.valueOf(100)).divide(budgetAmount, 2, RoundingMode.HALF_UP);
     }
 
     private BigDecimal percent(BigDecimal amount, BigDecimal total) {

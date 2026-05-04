@@ -10,8 +10,8 @@ defineProps<{ rate: number }>()
 </template>
 
 <style scoped>
-.progress { display: flex; align-items: center; gap: 20rpx; }
-.bar { flex: 1; height: 18rpx; border-radius: 999rpx; background: #e6eaf0; overflow: hidden; }
-.fill { height: 100%; background: linear-gradient(90deg, #009f95, #ff6a00); }
-.rate { width: 96rpx; color: #009f95; font-weight: 800; text-align: right; }
+.progress { display: flex; align-items: center; gap: 0; }
+.bar { flex: 1; height: 18rpx; border-radius: 999rpx; background: #e8ebf0; overflow: hidden; }
+.fill { height: 100%; background: linear-gradient(90deg, #04aaa0 0%, #04aaa0 88%, #ff6a00 88%, #ff6a00 100%); }
+.rate { display: none; }
 </style>

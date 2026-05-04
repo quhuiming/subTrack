@@ -28,7 +28,7 @@ onShow(async () => {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page profile-page">
     <view class="topbar">
       <text class="screen-title">我的</text>
       <view class="bell">⌾</view>
@@ -86,6 +86,16 @@ onShow(async () => {
 </template>
 
 <style scoped>
+.profile-page {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 54rpx 30rpx 170rpx;
+  background:
+    radial-gradient(circle at 12% 6%, rgba(0, 159, 149, 0.12), transparent 34%),
+    linear-gradient(180deg, #fbfcfd 0%, #f4f7fb 100%);
+}
 .profile-card {
   display: grid;
   grid-template-columns: 128rpx 1fr;

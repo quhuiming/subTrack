@@ -11,6 +11,7 @@ public record DashboardVo(
     BigDecimal monthlyPaid,
     Long pendingBillCount,
     Long upcomingSubscriptionCount,
+    BigDecimal monthlyBudget,
     BigDecimal budgetUsageRate,
     List<SubscriptionVo> upcomingSubscriptions,
     List<BillVo> recentBills

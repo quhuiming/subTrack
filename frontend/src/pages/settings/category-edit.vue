@@ -30,7 +30,7 @@ async function save() {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page settings-page">
     <text class="title">{{ id ? '编辑分类' : '添加分类' }}</text>
     <view class="card">
       <text class="form-label">分类名称</text>
@@ -41,3 +41,16 @@ async function save() {
     </view>
   </view>
 </template>
+
+<style scoped>
+.settings-page {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 54rpx 30rpx 170rpx;
+  background:
+    radial-gradient(circle at 12% 6%, rgba(0, 159, 149, 0.12), transparent 34%),
+    linear-gradient(180deg, #fbfcfd 0%, #f4f7fb 100%);
+}
+</style>

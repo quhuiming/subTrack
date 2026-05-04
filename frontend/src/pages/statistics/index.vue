@@ -47,7 +47,7 @@ function monthText() {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page statistics-page">
     <view class="topbar">
       <text class="screen-title">统计</text>
       <view class="bell">⌾</view>
@@ -117,6 +117,16 @@ function monthText() {
 </template>
 
 <style scoped>
+.statistics-page {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 54rpx 30rpx 170rpx;
+  background:
+    radial-gradient(circle at 12% 6%, rgba(0, 159, 149, 0.12), transparent 34%),
+    linear-gradient(180deg, #fbfcfd 0%, #f4f7fb 100%);
+}
 .stats-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24rpx; }
 .switch { display: flex; width: 260rpx; height: 76rpx; padding: 4rpx; border-radius: 18rpx; background: #fff; border: 1px solid #e7ebf2; }
 .switch-item { flex: 1; display: flex; align-items: center; justify-content: center; color: #475467; font-weight: 800; border-radius: 14rpx; }

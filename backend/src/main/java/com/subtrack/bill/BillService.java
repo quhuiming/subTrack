@@ -6,6 +6,8 @@ import com.subtrack.bill.dto.BillMarkPaidRequest;
 import com.subtrack.bill.dto.OneTimeBillCreateRequest;
 import com.subtrack.bill.enums.BillStatus;
 import com.subtrack.bill.vo.BillVo;
+import com.subtrack.category.Category;
+import com.subtrack.category.CategoryMapper;
 import com.subtrack.common.api.PageResponse;
 import com.subtrack.common.exception.BusinessException;
 import com.subtrack.common.exception.ErrorCode;
@@ -25,11 +27,13 @@ import java.time.LocalDate;
 public class BillService {
     private final BillMapper billMapper;
     private final SubscriptionMapper subscriptionMapper;
+    private final CategoryMapper categoryMapper;
 
     public PageResponse<BillVo> page(String month, String status, Long subscriptionId, long pageNo, long pageSize) {
         LocalDate start = month == null ? LocalDate.now().withDayOfMonth(1) : LocalDate.parse(month + "-01");
         LocalDate end = start.plusMonths(1);
         ensureSubscriptionBills(start, end, subscriptionId);
+        refreshOverdueBills(start, end, subscriptionId);
         LambdaQueryWrapper<BillRecord> query = new LambdaQueryWrapper<BillRecord>()
             .eq(BillRecord::getUserId, UserContext.userId())
             .eq(BillRecord::getDeleted, 0)
@@ -97,7 +101,16 @@ public class BillService {
     }
 
     public BillVo toVo(BillRecord bill) {
-        return new BillVo(bill.getId(), bill.getSubscriptionId(), bill.getBillName(), bill.getAmount(), bill.getCurrency(), bill.getDueDate(), bill.getPaidDate(), bill.getPaymentMethodId(), bill.getStatus(), bill.getRemark());
+        return new BillVo(bill.getId(), bill.getSubscriptionId(), bill.getBillName(), billType(bill), bill.getAmount(), bill.getCurrency(), bill.getDueDate(), bill.getPaidDate(), bill.getPaymentMethodId(), bill.getStatus(), bill.getRemark());
+    }
+
+    private String billType(BillRecord bill) {
+        if (bill.getSubscriptionId() == null) return "生活账单";
+        Subscription subscription = subscriptionMapper.selectById(bill.getSubscriptionId());
+        if (subscription == null || !subscription.getUserId().equals(UserContext.userId())) return "订阅服务";
+        Category category = categoryMapper.selectById(subscription.getCategoryId());
+        if (category == null || category.getDeleted() == 1 || !category.getUserId().equals(UserContext.userId())) return "订阅服务";
+        return category.getName();
     }
 
     private void ensureSubscriptionBills(LocalDate start, LocalDate end, Long subscriptionId) {
@@ -128,6 +141,22 @@ public class BillService {
                 billMapper.insert(bill);
             } catch (DuplicateKeyException ignored) {
             }
+        });
+    }
+
+    private void refreshOverdueBills(LocalDate start, LocalDate end, Long subscriptionId) {
+        LambdaQueryWrapper<BillRecord> query = new LambdaQueryWrapper<BillRecord>()
+            .eq(BillRecord::getUserId, UserContext.userId())
+            .eq(BillRecord::getDeleted, 0)
+            .eq(BillRecord::getStatus, BillStatus.PENDING.name())
+            .ge(BillRecord::getDueDate, start)
+            .lt(BillRecord::getDueDate, end)
+            .lt(BillRecord::getDueDate, LocalDate.now());
+        if (subscriptionId != null) query.eq(BillRecord::getSubscriptionId, subscriptionId);
+        billMapper.selectList(query).forEach(bill -> {
+            bill.setStatus(BillStatus.OVERDUE.name());
+            bill.setUpdatedAt(TimeUtil.now());
+            billMapper.updateById(bill);
         });
     }
 }

@@ -35,6 +35,10 @@ function changePayment(e: { detail: { value: string | number } }) {
   form.value.paymentMethodId = index === 0 ? undefined : payments.value[index - 1]?.id
 }
 
+function changeDueDate(e: { detail: { value: string } }) {
+  form.value.dueDate = e.detail.value
+}
+
 async function save() {
   if (!form.value.billName.trim()) {
     uni.showToast({ title: '请输入账单名称', icon: 'none' })
@@ -57,7 +61,7 @@ async function save() {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page bill-edit-page">
     <view class="topbar">
       <text class="screen-title">添加账单</text>
       <view class="bell" @tap="save">✓</view>
@@ -68,7 +72,9 @@ async function save() {
       <text class="form-label">金额</text>
       <input v-model.number="form.amount" class="input" type="digit" placeholder="请输入金额" />
       <text class="form-label">到期日期</text>
-      <input v-model="form.dueDate" class="input" placeholder="yyyy-MM-dd" />
+      <picker mode="date" :value="form.dueDate" @change="changeDueDate">
+        <view class="input picker-line">{{ form.dueDate || '请选择到期日期' }}</view>
+      </picker>
       <text class="form-label">支付方式</text>
       <picker :range="paymentNames()" @change="changePayment">
         <view class="input picker-line">{{ payments.find((item) => item.id === form.paymentMethodId)?.name || '不指定支付方式' }}</view>
@@ -81,6 +87,16 @@ async function save() {
 </template>
 
 <style scoped>
+.bill-edit-page {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 54rpx 30rpx 170rpx;
+  background:
+    radial-gradient(circle at 12% 6%, rgba(0, 159, 149, 0.12), transparent 34%),
+    linear-gradient(180deg, #fbfcfd 0%, #f4f7fb 100%);
+}
 .picker-line {
   display: flex;
   align-items: center;

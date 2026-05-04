@@ -23,8 +23,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Sql(statements = {
     "DROP TABLE IF EXISTS bill_record",
     "DROP TABLE IF EXISTS subscription",
+    "DROP TABLE IF EXISTS subscription_category",
+    "CREATE TABLE subscription_category (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, name VARCHAR(64) NOT NULL, icon VARCHAR(64) NOT NULL, color VARCHAR(32) NOT NULL, monthly_budget DECIMAL(12,2), sort_order INT NOT NULL, created_at TIMESTAMP NOT NULL, updated_at TIMESTAMP NOT NULL, deleted TINYINT NOT NULL)",
     "CREATE TABLE subscription (id BIGINT PRIMARY KEY, user_id BIGINT NOT NULL, name VARCHAR(100) NOT NULL, category_id BIGINT NOT NULL, amount DECIMAL(12,2) NOT NULL, currency VARCHAR(10) NOT NULL, cycle_type VARCHAR(32) NOT NULL, custom_days INT, start_date DATE NOT NULL, next_billing_date DATE NOT NULL, billing_day INT, payment_method_id BIGINT, auto_renew TINYINT NOT NULL, status VARCHAR(20) NOT NULL, remark VARCHAR(500), created_at TIMESTAMP NOT NULL, updated_at TIMESTAMP NOT NULL, deleted TINYINT NOT NULL)",
-    "CREATE TABLE bill_record (id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL, subscription_id BIGINT, bill_name VARCHAR(100) NOT NULL, amount DECIMAL(12,2) NOT NULL, currency VARCHAR(10) NOT NULL, due_date DATE NOT NULL, paid_date DATE, payment_method_id BIGINT, status VARCHAR(20) NOT NULL, remark VARCHAR(500), created_at TIMESTAMP NOT NULL, updated_at TIMESTAMP NOT NULL, deleted TINYINT NOT NULL, UNIQUE KEY uk_bill_subscription_due (subscription_id, due_date, deleted))"
+    "CREATE TABLE bill_record (id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL, subscription_id BIGINT, bill_name VARCHAR(100) NOT NULL, amount DECIMAL(12,2) NOT NULL, currency VARCHAR(10) NOT NULL, due_date DATE NOT NULL, paid_date DATE, payment_method_id BIGINT, status VARCHAR(20) NOT NULL, remark VARCHAR(500), created_at TIMESTAMP NOT NULL, updated_at TIMESTAMP NOT NULL, deleted TINYINT NOT NULL, UNIQUE KEY uk_bill_subscription_due (subscription_id, due_date, deleted))",
+    "INSERT INTO subscription_category VALUES (1, 1, '云服务', 'cloud', '#1677ff', NULL, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)"
 })
 class BillServiceTests {
     @Autowired
@@ -53,6 +56,7 @@ class BillServiceTests {
             .satisfies(bill -> {
                 assertThat(bill.subscriptionId()).isEqualTo(100L);
                 assertThat(bill.billName()).isEqualTo("云服务器");
+                assertThat(bill.billType()).isEqualTo("云服务");
                 assertThat(bill.dueDate()).isEqualTo(dueDate);
                 assertThat(bill.status()).isEqualTo("PENDING");
             });
