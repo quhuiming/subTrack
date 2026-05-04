@@ -25,6 +25,11 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -47,7 +52,11 @@ public class StatisticsService {
             .eq(Subscription::getStatus, SubscriptionStatus.ACTIVE.name())
             .between(Subscription::getNextBillingDate, LocalDate.now(), LocalDate.now().plusDays(7))
             .orderByAsc(Subscription::getNextBillingDate)
-            .last("limit 3"));
+            .last("limit 20"))
+            .stream()
+            .filter(subscription -> !hasPaidCurrentBill(subscription))
+            .limit(3)
+            .toList();
         List<BillVo> recent = billMapper.selectList(new LambdaQueryWrapper<BillRecord>()
                 .eq(BillRecord::getUserId, UserContext.userId())
                 .eq(BillRecord::getDeleted, 0)
@@ -69,10 +78,27 @@ public class StatisticsService {
         YearMonth ym = month == null ? YearMonth.now() : YearMonth.parse(month);
         List<BillRecord> bills = billsInRange(ym.atDay(1), ym.plusMonths(1).atDay(1));
         BigDecimal total = sum(bills);
+        Set<Long> subscriptionIds = bills.stream()
+            .map(BillRecord::getSubscriptionId)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet());
+        Map<Long, Subscription> subscriptions = subscriptionIds.isEmpty() ? Map.of() :
+            subscriptionMapper.selectBatchIds(subscriptionIds).stream()
+                .collect(Collectors.toMap(Subscription::getId, Function.identity()));
+        Set<Long> categoryIds = subscriptions.values().stream()
+            .map(Subscription::getCategoryId)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet());
+        Map<Long, String> categoryNames = categoryIds.isEmpty() ? Map.of() :
+            categoryMapper.selectBatchIds(categoryIds).stream()
+                .collect(Collectors.toMap(c -> c.getId(), c -> c.getName()));
         return bills.stream()
-            .collect(java.util.stream.Collectors.groupingBy(BillRecord::getSubscriptionId, java.util.stream.Collectors.reducing(BigDecimal.ZERO, BillRecord::getAmount, BigDecimal::add)))
+            .collect(Collectors.groupingBy(b -> {
+                Subscription subscription = subscriptions.get(b.getSubscriptionId());
+                return subscription == null ? 0L : subscription.getCategoryId();
+            }, Collectors.reducing(BigDecimal.ZERO, BillRecord::getAmount, BigDecimal::add)))
             .entrySet().stream()
-            .map(e -> new CategoryShareVo(e.getKey(), "分类", e.getValue(), percent(e.getValue(), total)))
+            .map(e -> new CategoryShareVo(e.getKey() == 0L ? null : e.getKey(), categoryNames.getOrDefault(e.getKey(), "固定账单"), e.getValue(), percent(e.getValue(), total)))
             .sorted(Comparator.comparing(CategoryShareVo::amount).reversed())
             .toList();
     }
@@ -122,6 +148,15 @@ public class StatisticsService {
     private BigDecimal percent(BigDecimal amount, BigDecimal total) {
         if (total.compareTo(BigDecimal.ZERO) <= 0) return BigDecimal.ZERO;
         return amount.multiply(BigDecimal.valueOf(100)).divide(total, 2, RoundingMode.HALF_UP);
+    }
+
+    private boolean hasPaidCurrentBill(Subscription subscription) {
+        return billMapper.selectCount(new LambdaQueryWrapper<BillRecord>()
+            .eq(BillRecord::getUserId, UserContext.userId())
+            .eq(BillRecord::getDeleted, 0)
+            .eq(BillRecord::getSubscriptionId, subscription.getId())
+            .eq(BillRecord::getDueDate, subscription.getNextBillingDate())
+            .eq(BillRecord::getStatus, BillStatus.PAID.name())) > 0;
     }
 
     private SubscriptionVo subVo(Subscription s) {

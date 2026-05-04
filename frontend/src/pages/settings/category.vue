@@ -8,6 +8,7 @@ const records = ref<Category[]>([])
 async function load() { records.value = await listCategories() }
 async function remove(id: number) { await deleteCategory(id); await load() }
 const goAdd = () => uni.navigateTo({ url: '/pages/settings/category-edit' })
+const goEdit = (item: Category) => uni.navigateTo({ url: `/pages/settings/category-edit?id=${item.id}&name=${encodeURIComponent(item.name)}&icon=${encodeURIComponent(item.icon)}&color=${encodeURIComponent(item.color)}&monthlyBudget=${item.monthlyBudget || ''}&sortOrder=${item.sortOrder}` })
 onShow(load)
 </script>
 
@@ -16,10 +17,10 @@ onShow(load)
     <text class="title">分类管理</text>
     <view v-for="item in records" :key="item.id" class="card row">
       <text>{{ item.name }}</text>
-      <button @tap="remove(item.id)">删除</button>
+      <view class="actions"><button @tap="goEdit(item)">编辑</button><button @tap="remove(item.id)">删除</button></view>
     </view>
     <button class="btn" @tap="goAdd">添加分类</button>
   </view>
 </template>
 
-<style scoped>.row{display:flex;justify-content:space-between;align-items:center}</style>
+<style scoped>.row{display:flex;justify-content:space-between;align-items:center}.actions{display:flex;gap:16rpx}.actions button{height:56rpx;padding:0 18rpx;border-radius:12rpx;background:#f6f8fb;color:#475467;font-size:24rpx}</style>

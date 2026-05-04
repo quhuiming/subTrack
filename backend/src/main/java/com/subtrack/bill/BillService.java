@@ -11,7 +11,11 @@ import com.subtrack.common.exception.BusinessException;
 import com.subtrack.common.exception.ErrorCode;
 import com.subtrack.common.security.UserContext;
 import com.subtrack.common.util.TimeUtil;
+import com.subtrack.subscription.Subscription;
+import com.subtrack.subscription.SubscriptionMapper;
+import com.subtrack.subscription.enums.SubscriptionStatus;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -20,17 +24,20 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class BillService {
     private final BillMapper billMapper;
+    private final SubscriptionMapper subscriptionMapper;
 
     public PageResponse<BillVo> page(String month, String status, Long subscriptionId, long pageNo, long pageSize) {
         LocalDate start = month == null ? LocalDate.now().withDayOfMonth(1) : LocalDate.parse(month + "-01");
         LocalDate end = start.plusMonths(1);
+        ensureSubscriptionBills(start, end, subscriptionId);
         LambdaQueryWrapper<BillRecord> query = new LambdaQueryWrapper<BillRecord>()
             .eq(BillRecord::getUserId, UserContext.userId())
             .eq(BillRecord::getDeleted, 0)
             .ge(BillRecord::getDueDate, start)
             .lt(BillRecord::getDueDate, end)
             .orderByAsc(BillRecord::getDueDate);
-        if (status != null && !status.isBlank() && !"ALL".equals(status)) query.eq(BillRecord::getStatus, status);
+        if ("PENDING".equals(status)) query.in(BillRecord::getStatus, BillStatus.PENDING.name(), BillStatus.OVERDUE.name());
+        else if (status != null && !status.isBlank() && !"ALL".equals(status)) query.eq(BillRecord::getStatus, status);
         if (subscriptionId != null) query.eq(BillRecord::getSubscriptionId, subscriptionId);
         Page<BillRecord> page = billMapper.selectPage(Page.of(pageNo, pageSize), query);
         return new PageResponse<>(pageNo, pageSize, page.getTotal(), page.getRecords().stream().map(this::toVo).toList());
@@ -91,5 +98,36 @@ public class BillService {
 
     public BillVo toVo(BillRecord bill) {
         return new BillVo(bill.getId(), bill.getSubscriptionId(), bill.getBillName(), bill.getAmount(), bill.getCurrency(), bill.getDueDate(), bill.getPaidDate(), bill.getPaymentMethodId(), bill.getStatus(), bill.getRemark());
+    }
+
+    private void ensureSubscriptionBills(LocalDate start, LocalDate end, Long subscriptionId) {
+        LambdaQueryWrapper<Subscription> query = new LambdaQueryWrapper<Subscription>()
+            .eq(Subscription::getUserId, UserContext.userId())
+            .eq(Subscription::getDeleted, 0)
+            .eq(Subscription::getStatus, SubscriptionStatus.ACTIVE.name())
+            .ge(Subscription::getNextBillingDate, start)
+            .lt(Subscription::getNextBillingDate, end);
+        if (subscriptionId != null) query.eq(Subscription::getId, subscriptionId);
+
+        LocalDate today = LocalDate.now();
+        subscriptionMapper.selectList(query).forEach(subscription -> {
+            BillRecord bill = new BillRecord();
+            bill.setUserId(subscription.getUserId());
+            bill.setSubscriptionId(subscription.getId());
+            bill.setBillName(subscription.getName());
+            bill.setAmount(subscription.getAmount());
+            bill.setCurrency(subscription.getCurrency());
+            bill.setDueDate(subscription.getNextBillingDate());
+            bill.setPaymentMethodId(subscription.getPaymentMethodId());
+            bill.setStatus(subscription.getNextBillingDate().isBefore(today) ? BillStatus.OVERDUE.name() : BillStatus.PENDING.name());
+            bill.setRemark(subscription.getRemark());
+            bill.setCreatedAt(TimeUtil.now());
+            bill.setUpdatedAt(TimeUtil.now());
+            bill.setDeleted(0);
+            try {
+                billMapper.insert(bill);
+            } catch (DuplicateKeyException ignored) {
+            }
+        });
     }
 }
