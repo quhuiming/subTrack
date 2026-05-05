@@ -31,21 +31,21 @@ class CategoryServiceTests {
     }
 
     @Test
-    void createDefaultsMediaIconFromCategoryNameWhenIconIsBlank() {
+    void createUsesGenericIconWhenIconIsBlank() {
         UserContext.set(new CurrentUser(1L, "demo", "林然"));
 
         CategoryVo category = categoryService.create(new CategorySaveRequest("影音娱乐", "", "#7047eb", BigDecimal.ZERO, 1));
 
-        assertThat(category.icon()).isEqualTo("media");
+        assertThat(category.icon()).isEqualTo("grid");
         assertThat(category.color()).isEqualTo("#7047eb");
     }
 
     @Test
-    void createDefaultsCloudIconFromCategoryNameWhenIconIsNull() {
+    void createUsesGenericIconWhenIconIsNull() {
         UserContext.set(new CurrentUser(1L, "demo", "林然"));
 
         CategoryVo category = categoryService.create(new CategorySaveRequest("云资源", null, "#1677ff", BigDecimal.ZERO, 1));
 
-        assertThat(category.icon()).isEqualTo("cloud");
+        assertThat(category.icon()).isEqualTo("grid");
     }
 }

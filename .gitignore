@@ -17,3 +17,8 @@ frontend/.hbuilderx/
 .env
 .env.*
 !.env.example
+
+.claude/
+.playwright-mcp/
+CLAUDE.md
+*.png

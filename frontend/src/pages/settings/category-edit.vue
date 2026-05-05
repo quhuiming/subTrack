@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { createCategory, updateCategory } from '../../api/category'
 import CategoryIcon from '../../components/CategoryIcon.vue'
-import { categoryIconOptions, inferCategoryIcon, normalizeCategoryIcon } from '../../utils/categoryIcon'
+import { categoryIconOptions, normalizeCategoryIcon } from '../../utils/categoryIcon'
 
 const id = ref<number | null>(null)
-const iconTouched = ref(false)
 const form = ref({ name: '', icon: 'grid', color: '#009f95', monthlyBudget: 0, sortOrder: 0 })
 
 onLoad((query) => {
@@ -19,7 +18,6 @@ onLoad((query) => {
     monthlyBudget: Number(query.monthlyBudget || 0),
     sortOrder: Number(query.sortOrder || 0)
   }
-  iconTouched.value = true
 })
 
 async function save() {
@@ -32,14 +30,9 @@ async function save() {
   uni.navigateBack()
 }
 
-watch(() => form.value.name, (value) => {
-  if (!iconTouched.value) form.value.icon = inferCategoryIcon(value)
-})
-
 function chooseIcon(icon: string, color: string) {
   form.value.icon = icon
   form.value.color = color
-  iconTouched.value = true
 }
 </script>
 
