@@ -1,6 +1,7 @@
 package com.subtrack.bill;
 
 import com.subtrack.bill.vo.BillVo;
+import com.subtrack.bill.dto.OneTimeBillCreateRequest;
 import com.subtrack.common.api.PageResponse;
 import com.subtrack.common.security.CurrentUser;
 import com.subtrack.common.security.UserContext;
@@ -42,7 +43,7 @@ class BillServiceTests {
     }
 
     @Test
-    void pageCreatesMissingSubscriptionBillForRequestedMonth() {
+    void pageDoesNotCreateMissingSubscriptionBillForRequestedMonth() {
         UserContext.set(new CurrentUser(1L, "demo", "林然"));
         LocalDate dueDate = LocalDate.now().plusDays(2);
         insertSubscription(100L, "云服务器", dueDate);
@@ -50,16 +51,9 @@ class BillServiceTests {
         PageResponse<BillVo> page = billService.page(YearMonth.from(dueDate).toString(), "PENDING", null, 1, 20);
 
         assertThat(jdbcTemplate.queryForObject("select count(*) from subscription", Long.class)).isEqualTo(1);
-        assertThat(jdbcTemplate.queryForObject("select count(*) from bill_record", Long.class)).isEqualTo(1);
-        assertThat(page.total()).isEqualTo(1);
-        assertThat(page.records()).singleElement()
-            .satisfies(bill -> {
-                assertThat(bill.subscriptionId()).isEqualTo(100L);
-                assertThat(bill.billName()).isEqualTo("云服务器");
-                assertThat(bill.billType()).isEqualTo("云服务");
-                assertThat(bill.dueDate()).isEqualTo(dueDate);
-                assertThat(bill.status()).isEqualTo("PENDING");
-            });
+        assertThat(jdbcTemplate.queryForObject("select count(*) from bill_record", Long.class)).isZero();
+        assertThat(page.total()).isZero();
+        assertThat(page.records()).isEmpty();
     }
 
     @Test
@@ -67,6 +61,7 @@ class BillServiceTests {
         UserContext.set(new CurrentUser(1L, "demo", "林然"));
         LocalDate dueDate = LocalDate.now().minusDays(1);
         insertSubscription(101L, "过期会员", dueDate);
+        insertPendingBill(101L, "过期会员", dueDate);
 
         PageResponse<BillVo> page = billService.page(YearMonth.from(dueDate).toString(), "PENDING", null, 1, 20);
 
@@ -77,11 +72,61 @@ class BillServiceTests {
             .satisfies(bill -> assertThat(bill.status()).isEqualTo("OVERDUE"));
     }
 
+    @Test
+    void createOneTimeBillDefaultsToPaidExpenseRecord() {
+        UserContext.set(new CurrentUser(1L, "demo", "林然"));
+        LocalDate paidDate = LocalDate.now();
+
+        BillVo bill = billService.createOneTime(new OneTimeBillCreateRequest(
+            "电费",
+            new BigDecimal("186.45"),
+            "CNY",
+            paidDate,
+            paidDate,
+            null,
+            null,
+            "已缴纳"
+        ));
+
+        assertThat(bill.status()).isEqualTo("PAID");
+        assertThat(bill.dueDate()).isEqualTo(paidDate);
+        assertThat(bill.paidDate()).isEqualTo(paidDate);
+    }
+
+    @Test
+    void createOneTimeBillCanStillCreatePendingReminderBill() {
+        UserContext.set(new CurrentUser(1L, "demo", "林然"));
+        LocalDate dueDate = LocalDate.now().plusDays(3);
+
+        BillVo bill = billService.createOneTime(new OneTimeBillCreateRequest(
+            "下月宽带费",
+            new BigDecimal("169.00"),
+            "CNY",
+            dueDate,
+            null,
+            null,
+            "PENDING",
+            "提前记录"
+        ));
+
+        assertThat(bill.status()).isEqualTo("PENDING");
+        assertThat(bill.dueDate()).isEqualTo(dueDate);
+        assertThat(bill.paidDate()).isNull();
+    }
+
     private void insertSubscription(Long id, String name, LocalDate dueDate) {
         jdbcTemplate.update("""
             INSERT INTO subscription
             (id, user_id, name, category_id, amount, currency, cycle_type, start_date, next_billing_date, billing_day, auto_renew, status, created_at, updated_at, deleted)
             VALUES (?, 1, ?, 1, ?, 'CNY', 'MONTHLY', ?, ?, ?, 1, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
             """, id, name, new BigDecimal("88.00"), dueDate.minusMonths(1), dueDate, dueDate.getDayOfMonth());
+    }
+
+    private void insertPendingBill(Long subscriptionId, String name, LocalDate dueDate) {
+        jdbcTemplate.update("""
+            INSERT INTO bill_record
+            (user_id, subscription_id, bill_name, amount, currency, due_date, status, created_at, updated_at, deleted)
+            VALUES (1, ?, ?, ?, 'CNY', ?, 'PENDING', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+            """, subscriptionId, name, new BigDecimal("88.00"), dueDate);
     }
 }

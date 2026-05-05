@@ -3,9 +3,11 @@ import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import EmptyState from '../../components/EmptyState.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
+import CategoryIcon from '../../components/CategoryIcon.vue'
 import { listCategories } from '../../api/category'
 import { cancelSubscription, listSubscriptions, pauseSubscription, resumeSubscription } from '../../api/subscription'
 import { useBillStore } from '../../store/bill'
+import { categoryIconColor } from '../../utils/categoryIcon'
 import type { Category, Subscription } from '../../types/models'
 
 const records = ref<Subscription[]>([])
@@ -52,14 +54,6 @@ async function bootstrap() {
 
 onShow(bootstrap)
 
-function iconClass(index: number) {
-  return ['sub-icon-cloud', 'sub-icon-domain', 'sub-icon-ai', 'sub-icon-drive', 'sub-icon-video'][index % 5]
-}
-
-function iconText(index: number) {
-  return ['云', '域', 'AI', '盘', '影'][index % 5]
-}
-
 function money(amount: number | string) {
   const value = Number(amount || 0)
   return value.toLocaleString('zh-CN', { maximumFractionDigits: value % 1 === 0 ? 0 : 2 })
@@ -92,6 +86,15 @@ function filterClass(filter: string) {
 
 function categoryName(index: number) {
   return categories.value.find((item) => item.id === records.value[index]?.categoryId)?.name || '未分类'
+}
+
+function categoryOf(item: Subscription) {
+  return categories.value.find((category) => category.id === item.categoryId)
+}
+
+function itemIconColor(item: Subscription) {
+  const category = categoryOf(item)
+  return categoryIconColor(category?.icon, category?.color)
 }
 
 async function toggle(item: Subscription) {
@@ -211,13 +214,7 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
 
     <view v-for="(item, index) in records" :key="item.id" class="subscription-card">
       <view class="sub-body" @tap="goDetail(item.id)">
-        <view class="sub-icon" :class="iconClass(index)">
-          <svg v-if="index % 5 === 0" viewBox="0 0 24 24" fill="none"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#fff" opacity=".9"/></svg>
-          <svg v-else-if="index % 5 === 1" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          <svg v-else-if="index % 5 === 2" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" fill="#fff" opacity=".85"/><circle cx="9" cy="9" r="1.5" fill="#7657ff"/><circle cx="15" cy="15" r="1.5" fill="#7657ff"/><path d="M9 15h6M12 9v6" stroke="#7657ff" stroke-width="1.5" stroke-linecap="round"/></svg>
-          <svg v-else-if="index % 5 === 3" viewBox="0 0 24 24" fill="none"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#fff" opacity=".9"/><text x="12" y="14" text-anchor="middle" font-size="10" font-weight="700" fill="#1271e8" font-family="sans-serif">+</text></svg>
-          <svg v-else viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5" fill="#fff" opacity=".85"/><polygon points="10,8 16,12 10,16" fill="#ff7a1a"/></svg>
-        </view>
+        <CategoryIcon class="sub-icon" :type="categoryOf(item)?.icon" :color="itemIconColor(item)" size="76rpx" />
         <view class="sub-info">
           <view class="sub-title-row">
             <text class="sub-name">{{ item.name }}</text>
@@ -567,34 +564,6 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-.sub-icon svg {
-  width: 43rpx;
-  height: 43rpx;
-}
-.sub-icon-cloud,
-.sub-icon-drive {
-  background: linear-gradient(135deg, #248dff, #1271e8);
-}
-.sub-icon-domain {
-  background: linear-gradient(135deg, #12c7ac, #009f95);
-}
-.sub-icon-ai {
-  background: linear-gradient(135deg, #7657ff, #5a38dc);
-}
-.sub-icon-video {
-  background: linear-gradient(135deg, #ff7a1a, #ff5a00);
-}
-.sub-icon-cloud::before,
-.sub-icon-drive::before,
-.sub-icon-domain::before,
-.sub-icon-domain::after,
-.sub-icon-ai::before,
-.sub-icon-ai::after,
-.sub-icon-drive::after,
-.sub-icon-video::before,
-.sub-icon-video::after {
-  display: none;
 }
 .sub-info { min-width: 0; padding-top: 1rpx; }
 .sub-title-row { display: flex; align-items: center; gap: 10rpx; min-width: 0; padding-right: 0; }

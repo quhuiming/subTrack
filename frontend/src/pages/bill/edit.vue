@@ -14,7 +14,9 @@ const form = ref({
   billName: '',
   amount: 0,
   currency: 'CNY',
+  status: 'PAID' as 'PAID' | 'PENDING',
   dueDate: today,
+  paidDate: today,
   paymentMethodId: undefined as number | undefined,
   remark: ''
 })
@@ -47,7 +49,17 @@ async function save() {
   }
   saving.value = true
   try {
-    await createOneTimeBill(form.value)
+    const billDate = form.value.status === 'PAID' ? form.value.paidDate : form.value.dueDate
+    await createOneTimeBill({
+      billName: form.value.billName.trim(),
+      amount: Number(form.value.amount),
+      currency: form.value.currency,
+      dueDate: billDate,
+      paidDate: form.value.status === 'PAID' ? billDate : undefined,
+      paymentMethodId: form.value.paymentMethodId,
+      status: form.value.status,
+      remark: form.value.remark
+    })
     uni.navigateBack()
   } catch (error) {
     uni.showToast({ title: error instanceof Error ? error.message : '保存失败', icon: 'none' })
@@ -56,10 +68,17 @@ async function save() {
   }
 }
 
-function changeDueDate(e: { detail: { value: string } }) {
-  form.value.dueDate = e.detail.value
+function changeBillDate(e: { detail: { value: string } }) {
+  if (form.value.status === 'PAID') {
+    form.value.paidDate = e.detail.value
+  } else {
+    form.value.dueDate = e.detail.value
+  }
 }
 
+const billDate = computed(() => form.value.status === 'PAID' ? form.value.paidDate : form.value.dueDate)
+const dateLabel = computed(() => form.value.status === 'PAID' ? '支付日期' : '到期日期')
+const dateHint = computed(() => form.value.status === 'PAID' ? '默认今天，记录已支付账单' : '用于提醒后续支付')
 const paymentName = computed(() => payments.value.find((item) => item.id === form.value.paymentMethodId)?.name || '不指定支付方式')
 const toggleMenu = () => { openMenu.value = !openMenu.value }
 const closeMenu = () => { openMenu.value = false }
@@ -67,6 +86,7 @@ const choosePayment = (id?: number) => {
   form.value.paymentMethodId = id
   closeMenu()
 }
+const setStatus = (status: 'PAID' | 'PENDING') => { form.value.status = status }
 </script>
 
 <template>
@@ -84,13 +104,18 @@ const choosePayment = (id?: number) => {
         <text class="currency">¥</text>
         <input v-model.number="form.amount" class="amount-input" type="digit" placeholder="0" />
       </view>
-      <text class="form-label">到期日期</text>
-      <picker mode="date" :value="form.dueDate" :start="today" @change="changeDueDate">
+      <text class="form-label">账单状态</text>
+      <view class="status-switch">
+        <view class="status-option" :class="{ active: form.status === 'PAID' }" @tap="setStatus('PAID')">已支付</view>
+        <view class="status-option" :class="{ active: form.status === 'PENDING' }" @tap="setStatus('PENDING')">待支付</view>
+      </view>
+      <text class="form-label">{{ dateLabel }}</text>
+      <picker mode="date" :value="billDate" :start="form.status === 'PENDING' ? today : undefined" @change="changeBillDate">
         <view class="date-control">
           <view class="calendar-icon"><uni-icons type="calendar-filled" size="24" color="#12b76a" /></view>
           <view>
-            <text class="date-value">{{ form.dueDate || '请选择到期日期' }}</text>
-            <text class="date-hint">点击选择日期</text>
+            <text class="date-value">{{ billDate || `请选择${dateLabel}` }}</text>
+            <text class="date-hint">{{ dateHint }}</text>
           </view>
         </view>
       </picker>
@@ -175,6 +200,32 @@ const choosePayment = (id?: number) => {
   color: #101828;
   font-size: 34rpx;
   font-weight: 900;
+}
+.status-switch {
+  height: 78rpx;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8rpx;
+  padding: 6rpx;
+  margin-bottom: 22rpx;
+  border: 1px solid #dfe5ee;
+  border-radius: 18rpx;
+  background: #f7f9fc;
+}
+.status-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13rpx;
+  color: #667085;
+  font-size: 27rpx;
+  font-weight: 850;
+}
+.status-option.active {
+  background: #009f95;
+  color: #fff;
+  box-shadow: 0 8rpx 18rpx rgba(0, 159, 149, 0.18);
 }
 .select-control {
   display: flex;

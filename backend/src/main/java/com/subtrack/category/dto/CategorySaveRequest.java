@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 
 public record CategorySaveRequest(
     @NotBlank String name,
-    @NotBlank String icon,
+    String icon,
     @NotBlank String color,
     BigDecimal monthlyBudget,
     @NotNull Integer sortOrder

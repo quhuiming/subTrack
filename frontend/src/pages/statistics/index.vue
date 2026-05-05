@@ -2,12 +2,14 @@
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import SummaryCard from '../../components/SummaryCard.vue'
-import { getCategoryShare, getMonthlyTrend, getOverview, getTopSpending } from '../../api/statistics'
+import { getCategoryShare, getMonthlyTrend, getOverview, getSubscriptionMonthlyCost, getTopSpending } from '../../api/statistics'
+import type { CycleType, SubscriptionMonthlyCost } from '../../types/models'
 
 const overview = ref({ monthlyTotal: 0, annualTotal: 0, budgetUsageRate: 0 })
 const categories = ref<Array<{ categoryName: string; amount: number; percentage: number }>>([])
 const trend = ref<Array<{ month: string; amount: number }>>([])
 const top = ref<Array<{ name: string; amount: number; percentage: number }>>([])
+const subscriptionCost = ref<SubscriptionMonthlyCost>({ monthlyTotal: 0, annualTotal: 0, subscriptionCount: 0, items: [] })
 const currentMonth = ref(new Date().toISOString().slice(0, 7))
 const mode = ref<'month' | 'year'>('month')
 
@@ -17,10 +19,17 @@ async function load() {
     const remoteCategories = await getCategoryShare(currentMonth.value)
     const remoteTrend = await getMonthlyTrend()
     const remoteTop = await getTopSpending(currentMonth.value)
+    const remoteSubscriptionCost = await getSubscriptionMonthlyCost()
     overview.value = { ...overview.value, ...remoteOverview }
     categories.value = remoteCategories
     trend.value = remoteTrend
     top.value = remoteTop
+    subscriptionCost.value = {
+      monthlyTotal: Number(remoteSubscriptionCost.monthlyTotal || 0),
+      annualTotal: Number(remoteSubscriptionCost.annualTotal || 0),
+      subscriptionCount: Number(remoteSubscriptionCost.subscriptionCount || 0),
+      items: Array.isArray(remoteSubscriptionCost.items) ? remoteSubscriptionCost.items : []
+    }
   } catch (error) {
     uni.showToast({ title: error instanceof Error ? error.message : '统计加载失败', icon: 'none' })
   }
@@ -46,6 +55,22 @@ function changeMonth(offset: number) {
 function monthText() {
   const [year, month] = currentMonth.value.split('-')
   return `${year}年${Number(month)}月`
+}
+
+function money(amount: number | string) {
+  return Number(amount || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+function cycleText(cycleType: CycleType) {
+  const textMap: Record<CycleType, string> = {
+    MONTHLY: '月付',
+    QUARTERLY: '季付',
+    HALF_YEARLY: '半年付',
+    YEARLY: '年付',
+    CUSTOM_DAYS: '自定义周期',
+    ONCE: '一次性'
+  }
+  return textMap[cycleType]
 }
 </script>
 
@@ -73,6 +98,31 @@ function monthText() {
       <SummaryCard title="本月总支出" :value="`¥${overview.monthlyTotal}`" icon="stat-month" />
       <SummaryCard title="年度累计支出" :value="`¥${overview.annualTotal}`" tone="blue" icon="stat-year" />
       <SummaryCard title="预算使用率" :value="`${overview.budgetUsageRate}%`" tone="warning" icon="stat-budget" />
+    </view>
+
+    <view class="card subscription-cost-card">
+      <view class="subscription-cost-head">
+        <view>
+          <text class="section-title">订阅月均花费</text>
+          <text class="cost-subtitle">约 ¥{{ money(subscriptionCost.annualTotal) }}/年，来自 {{ subscriptionCost.subscriptionCount }} 个订阅</text>
+        </view>
+        <view class="cost-icon"><uni-icons type="wallet-filled" size="22" color="#009f95" /></view>
+      </view>
+      <view class="cost-total-row">
+        <text class="cost-total">¥{{ money(subscriptionCost.monthlyTotal) }}</text>
+        <text class="cost-unit">/ 月</text>
+      </view>
+      <view v-if="subscriptionCost.items.length" class="cost-list">
+        <view v-for="item in subscriptionCost.items" :key="item.subscriptionId" class="cost-row">
+          <view class="cost-rank-dot"></view>
+          <view class="cost-main">
+            <text class="cost-name">{{ item.name }}</text>
+            <text class="cost-meta">{{ cycleText(item.cycleType) }} · 下次 {{ item.nextBillingDate.slice(5) }}</text>
+          </view>
+          <text class="cost-amount">¥{{ money(item.monthlyAmount) }}</text>
+        </view>
+      </view>
+      <text v-else class="empty-line cost-empty">暂无正常订阅</text>
     </view>
 
     <view class="card">
@@ -146,6 +196,22 @@ function monthText() {
 .month-pill { height: 70rpx; padding: 0 24rpx; border-radius: 999rpx; background: #fff; border: 1px solid #e7ebf2; display: flex; align-items: center; justify-content: center; font-weight: 800; }
 .month-arrow { width: 70rpx; height: 70rpx; padding: 0; border-radius: 50%; background: #fff; border: 1px solid #e7ebf2; display: flex; align-items: center; justify-content: center; }
 .metric-grid { display: grid; grid-template-columns: 1fr; gap: 20rpx; margin-bottom: 24rpx; }
+.subscription-cost-card { padding: 30rpx 30rpx 22rpx; margin-bottom: 24rpx; }
+.subscription-cost-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20rpx; }
+.cost-subtitle { display: block; margin-top: 10rpx; color: #667085; font-size: 25rpx; line-height: 1.35; }
+.cost-icon { width: 62rpx; height: 62rpx; border-radius: 18rpx; background: #e5f8f6; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.cost-total-row { display: flex; align-items: baseline; gap: 8rpx; margin-top: 22rpx; }
+.cost-total { color: #009f95; font-size: 54rpx; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.cost-unit { color: #667085; font-size: 26rpx; font-weight: 800; }
+.cost-list { margin-top: 24rpx; border-top: 1px solid #edf1f5; }
+.cost-row { display: grid; grid-template-columns: 16rpx minmax(0, 1fr) auto; gap: 16rpx; align-items: center; min-height: 78rpx; padding: 18rpx 0; border-bottom: 1px solid #edf1f5; }
+.cost-row:last-child { border-bottom: 0; padding-bottom: 4rpx; }
+.cost-rank-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #009f95; opacity: 0.75; }
+.cost-main { min-width: 0; }
+.cost-name { display: block; color: #101828; font-size: 28rpx; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cost-meta { display: block; margin-top: 8rpx; color: #98a2b3; font-size: 23rpx; }
+.cost-amount { color: #101828; font-size: 28rpx; font-weight: 900; font-variant-numeric: tabular-nums; }
+.cost-empty { padding-bottom: 0; }
 .category-layout { display: grid; grid-template-columns: 250rpx 1fr; gap: 28rpx; align-items: center; }
 .donut { width: 236rpx; height: 236rpx; border-radius: 50%; background: conic-gradient(#12c7a5 0 34%, #1677ff 34% 64%, #7047eb 64% 80%, #ff8a1f 80% 91%, #ec5b8c 91% 100%); display: flex; align-items: center; justify-content: center; }
 .donut-hole { width: 126rpx; height: 126rpx; border-radius: 50%; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }

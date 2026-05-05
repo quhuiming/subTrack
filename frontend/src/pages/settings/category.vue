@@ -2,6 +2,7 @@
 import { onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import { deleteCategory, listCategories } from '../../api/category'
+import CategoryIcon from '../../components/CategoryIcon.vue'
 import type { Category } from '../../types/models'
 
 const records = ref<Category[]>([])
@@ -16,7 +17,13 @@ onShow(load)
   <view class="page settings-page">
     <text class="title">分类管理</text>
     <view v-for="item in records" :key="item.id" class="card row">
-      <text>{{ item.name }}</text>
+      <view class="category-main">
+        <CategoryIcon :type="item.icon" :color="item.color" size="54rpx" />
+        <view>
+          <text class="category-name">{{ item.name }}</text>
+          <text class="category-meta">月预算 ¥{{ item.monthlyBudget || 0 }}</text>
+        </view>
+      </view>
       <view class="actions"><button @tap="goEdit(item)">编辑</button><button @tap="remove(item.id)">删除</button></view>
     </view>
     <button class="btn" @tap="goAdd">添加分类</button>
@@ -35,4 +42,5 @@ onShow(load)
     linear-gradient(180deg, #fbfcfd 0%, #f4f7fb 100%);
 }
 .row{display:flex;justify-content:space-between;align-items:center}.actions{display:flex;gap:16rpx}.actions button{height:56rpx;padding:0 18rpx;border-radius:12rpx;background:#f6f8fb;color:#475467;font-size:24rpx}
+.category-main{display:flex;align-items:center;gap:18rpx;min-width:0}.category-name{display:block;color:#101828;font-size:29rpx;font-weight:850}.category-meta{display:block;margin-top:6rpx;color:#98a2b3;font-size:22rpx}
 </style>

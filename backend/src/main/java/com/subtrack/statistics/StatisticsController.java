@@ -38,4 +38,9 @@ public class StatisticsController {
     public ApiResponse<List<TopSpendingVo>> topSpending(@RequestParam(required = false) String month) {
         return ApiResponse.ok(statisticsService.topSpending(month));
     }
+
+    @GetMapping("/statistics/subscription-monthly-cost")
+    public ApiResponse<SubscriptionMonthlyCostVo> subscriptionMonthlyCost() {
+        return ApiResponse.ok(statisticsService.subscriptionMonthlyCost());
+    }
 }

@@ -13,6 +13,7 @@ import com.subtrack.common.security.UserContext;
 import com.subtrack.statistics.vo.*;
 import com.subtrack.subscription.Subscription;
 import com.subtrack.subscription.SubscriptionMapper;
+import com.subtrack.subscription.enums.CycleType;
 import com.subtrack.subscription.enums.SubscriptionStatus;
 import com.subtrack.subscription.vo.SubscriptionVo;
 import lombok.RequiredArgsConstructor;
@@ -128,6 +129,26 @@ public class StatisticsService {
             .toList();
     }
 
+    public SubscriptionMonthlyCostVo subscriptionMonthlyCost() {
+        List<SubscriptionMonthlyCostVo.Item> allItems = subscriptionMapper.selectList(new LambdaQueryWrapper<Subscription>()
+                .eq(Subscription::getUserId, UserContext.userId())
+                .eq(Subscription::getDeleted, 0)
+                .eq(Subscription::getStatus, SubscriptionStatus.ACTIVE.name()))
+            .stream()
+            .map(this::monthlyCostItem)
+            .filter(Objects::nonNull)
+            .sorted(Comparator
+                .comparing(SubscriptionMonthlyCostVo.Item::monthlyAmount).reversed()
+                .thenComparing(SubscriptionMonthlyCostVo.Item::subscriptionId))
+            .toList();
+        BigDecimal monthlyTotal = allItems.stream()
+            .map(SubscriptionMonthlyCostVo.Item::monthlyAmount)
+            .reduce(BigDecimal.ZERO, BigDecimal::add)
+            .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal annualTotal = monthlyTotal.multiply(BigDecimal.valueOf(12)).setScale(2, RoundingMode.HALF_UP);
+        return new SubscriptionMonthlyCostVo(monthlyTotal, annualTotal, (long) allItems.size(), allItems.stream().limit(5).toList());
+    }
+
     private List<BillRecord> billsInRange(LocalDate start, LocalDate end) {
         return billMapper.selectList(new LambdaQueryWrapper<BillRecord>()
             .eq(BillRecord::getUserId, UserContext.userId())
@@ -164,6 +185,36 @@ public class StatisticsService {
             .eq(BillRecord::getSubscriptionId, subscription.getId())
             .eq(BillRecord::getDueDate, subscription.getNextBillingDate())
             .eq(BillRecord::getStatus, BillStatus.PAID.name())) > 0;
+    }
+
+    private SubscriptionMonthlyCostVo.Item monthlyCostItem(Subscription subscription) {
+        BigDecimal monthlyAmount = monthlyAmount(subscription);
+        if (monthlyAmount == null) return null;
+        return new SubscriptionMonthlyCostVo.Item(
+            subscription.getId(),
+            subscription.getName(),
+            subscription.getCategoryId(),
+            subscription.getAmount(),
+            subscription.getCycleType(),
+            monthlyAmount,
+            subscription.getNextBillingDate()
+        );
+    }
+
+    private BigDecimal monthlyAmount(Subscription subscription) {
+        CycleType cycleType = CycleType.valueOf(subscription.getCycleType());
+        return switch (cycleType) {
+            case MONTHLY -> subscription.getAmount();
+            case QUARTERLY -> subscription.getAmount().divide(BigDecimal.valueOf(3), 2, RoundingMode.HALF_UP);
+            case HALF_YEARLY -> subscription.getAmount().divide(BigDecimal.valueOf(6), 2, RoundingMode.HALF_UP);
+            case YEARLY -> subscription.getAmount().divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP);
+            case CUSTOM_DAYS -> {
+                Integer customDays = subscription.getCustomDays();
+                if (customDays == null || customDays <= 0) yield null;
+                yield subscription.getAmount().multiply(BigDecimal.valueOf(30)).divide(BigDecimal.valueOf(customDays), 2, RoundingMode.HALF_UP);
+            }
+            case ONCE -> null;
+        };
     }
 
     private SubscriptionVo subVo(Subscription s) {

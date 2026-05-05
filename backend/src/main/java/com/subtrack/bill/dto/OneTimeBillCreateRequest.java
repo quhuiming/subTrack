@@ -12,7 +12,9 @@ public record OneTimeBillCreateRequest(
     @NotNull @Positive BigDecimal amount,
     String currency,
     @NotNull LocalDate dueDate,
+    LocalDate paidDate,
     Long paymentMethodId,
+    String status,
     String remark
 ) {
 }

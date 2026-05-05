@@ -15,9 +15,7 @@ import com.subtrack.common.security.UserContext;
 import com.subtrack.common.util.TimeUtil;
 import com.subtrack.subscription.Subscription;
 import com.subtrack.subscription.SubscriptionMapper;
-import com.subtrack.subscription.enums.SubscriptionStatus;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -32,7 +30,6 @@ public class BillService {
     public PageResponse<BillVo> page(String month, String status, Long subscriptionId, long pageNo, long pageSize) {
         LocalDate start = month == null ? LocalDate.now().withDayOfMonth(1) : LocalDate.parse(month + "-01");
         LocalDate end = start.plusMonths(1);
-        ensureSubscriptionBills(start, end, subscriptionId);
         refreshOverdueBills(start, end, subscriptionId);
         LambdaQueryWrapper<BillRecord> query = new LambdaQueryWrapper<BillRecord>()
             .eq(BillRecord::getUserId, UserContext.userId())
@@ -52,20 +49,33 @@ public class BillService {
     }
 
     public BillVo createOneTime(OneTimeBillCreateRequest request) {
+        BillStatus status = oneTimeStatus(request.status());
+        LocalDate paidDate = request.paidDate() == null ? request.dueDate() : request.paidDate();
         BillRecord bill = new BillRecord();
         bill.setUserId(UserContext.userId());
         bill.setBillName(request.billName());
         bill.setAmount(request.amount());
         bill.setCurrency(request.currency() == null ? "CNY" : request.currency());
         bill.setDueDate(request.dueDate());
+        bill.setPaidDate(status == BillStatus.PAID ? paidDate : null);
         bill.setPaymentMethodId(request.paymentMethodId());
-        bill.setStatus(BillStatus.PENDING.name());
+        bill.setStatus(status.name());
         bill.setRemark(request.remark());
         bill.setCreatedAt(TimeUtil.now());
         bill.setUpdatedAt(TimeUtil.now());
         bill.setDeleted(0);
         billMapper.insert(bill);
         return toVo(bill);
+    }
+
+    private BillStatus oneTimeStatus(String status) {
+        if (status == null || status.isBlank()) return BillStatus.PAID;
+        try {
+            BillStatus billStatus = BillStatus.valueOf(status);
+            if (billStatus == BillStatus.PAID || billStatus == BillStatus.PENDING) return billStatus;
+        } catch (IllegalArgumentException ignored) {
+        }
+        throw new BusinessException(ErrorCode.VALIDATION_ERROR, "One-time bill status must be PAID or PENDING");
     }
 
     public BillVo markPaid(Long id, BillMarkPaidRequest request) {
@@ -111,37 +121,6 @@ public class BillService {
         Category category = categoryMapper.selectById(subscription.getCategoryId());
         if (category == null || category.getDeleted() == 1 || !category.getUserId().equals(UserContext.userId())) return "订阅服务";
         return category.getName();
-    }
-
-    private void ensureSubscriptionBills(LocalDate start, LocalDate end, Long subscriptionId) {
-        LambdaQueryWrapper<Subscription> query = new LambdaQueryWrapper<Subscription>()
-            .eq(Subscription::getUserId, UserContext.userId())
-            .eq(Subscription::getDeleted, 0)
-            .eq(Subscription::getStatus, SubscriptionStatus.ACTIVE.name())
-            .ge(Subscription::getNextBillingDate, start)
-            .lt(Subscription::getNextBillingDate, end);
-        if (subscriptionId != null) query.eq(Subscription::getId, subscriptionId);
-
-        LocalDate today = LocalDate.now();
-        subscriptionMapper.selectList(query).forEach(subscription -> {
-            BillRecord bill = new BillRecord();
-            bill.setUserId(subscription.getUserId());
-            bill.setSubscriptionId(subscription.getId());
-            bill.setBillName(subscription.getName());
-            bill.setAmount(subscription.getAmount());
-            bill.setCurrency(subscription.getCurrency());
-            bill.setDueDate(subscription.getNextBillingDate());
-            bill.setPaymentMethodId(subscription.getPaymentMethodId());
-            bill.setStatus(subscription.getNextBillingDate().isBefore(today) ? BillStatus.OVERDUE.name() : BillStatus.PENDING.name());
-            bill.setRemark(subscription.getRemark());
-            bill.setCreatedAt(TimeUtil.now());
-            bill.setUpdatedAt(TimeUtil.now());
-            bill.setDeleted(0);
-            try {
-                billMapper.insert(bill);
-            } catch (DuplicateKeyException ignored) {
-            }
-        });
     }
 
     private void refreshOverdueBills(LocalDate start, LocalDate end, Long subscriptionId) {

@@ -3,6 +3,7 @@ package com.subtrack.statistics;
 import com.subtrack.common.security.CurrentUser;
 import com.subtrack.common.security.UserContext;
 import com.subtrack.statistics.vo.CategoryShareVo;
+import com.subtrack.statistics.vo.SubscriptionMonthlyCostVo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,14 @@ import static org.assertj.core.api.Assertions.assertThat;
     "INSERT INTO subscription VALUES (100, 1, '云服务器', 10, 120.00, 'CNY', 'MONTHLY', NULL, DATE '2026-01-01', DATE '2026-02-01', 1, NULL, 1, 'ACTIVE', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
     "INSERT INTO subscription VALUES (101, 1, '网盘会员', 10, 30.00, 'CNY', 'MONTHLY', NULL, DATE '2026-01-01', DATE '2026-02-01', 1, NULL, 1, 'ACTIVE', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
     "INSERT INTO subscription VALUES (102, 1, '视频会员', 11, 50.00, 'CNY', 'MONTHLY', NULL, DATE '2026-01-01', DATE '2026-02-01', 1, NULL, 1, 'ACTIVE', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
+    "INSERT INTO subscription VALUES (103, 1, '设计工具', 10, 300.00, 'CNY', 'QUARTERLY', NULL, DATE '2026-01-01', DATE '2026-03-01', 1, NULL, 1, 'ACTIVE', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
+    "INSERT INTO subscription VALUES (104, 1, '开发套件', 10, 600.00, 'CNY', 'HALF_YEARLY', NULL, DATE '2026-01-01', DATE '2026-06-01', 1, NULL, 1, 'ACTIVE', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
+    "INSERT INTO subscription VALUES (105, 1, '域名服务', 10, 1200.00, 'CNY', 'YEARLY', NULL, DATE '2026-01-01', DATE '2027-01-01', 1, NULL, 1, 'ACTIVE', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
+    "INSERT INTO subscription VALUES (106, 1, '训练平台', 10, 90.00, 'CNY', 'CUSTOM_DAYS', 45, DATE '2026-01-01', DATE '2026-02-15', 1, NULL, 1, 'ACTIVE', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
+    "INSERT INTO subscription VALUES (107, 1, '一次性软件', 10, 999.00, 'CNY', 'ONCE', NULL, DATE '2026-01-01', DATE '2026-01-01', 1, NULL, 1, 'ACTIVE', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
+    "INSERT INTO subscription VALUES (108, 1, '暂停会员', 10, 999.00, 'CNY', 'MONTHLY', NULL, DATE '2026-01-01', DATE '2026-02-01', 1, NULL, 1, 'PAUSED', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
+    "INSERT INTO subscription VALUES (109, 1, '取消会员', 10, 999.00, 'CNY', 'MONTHLY', NULL, DATE '2026-01-01', DATE '2026-02-01', 1, NULL, 1, 'CANCELLED', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
+    "INSERT INTO subscription VALUES (110, 2, '其他用户订阅', 10, 999.00, 'CNY', 'MONTHLY', NULL, DATE '2026-01-01', DATE '2026-02-01', 1, NULL, 1, 'ACTIVE', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
     "INSERT INTO bill_record VALUES (1000, 1, 100, '云服务器', 120.00, 'CNY', DATE '2026-01-05', NULL, NULL, 'PAID', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
     "INSERT INTO bill_record VALUES (1001, 1, 101, '网盘会员', 30.00, 'CNY', DATE '2026-01-06', NULL, NULL, 'PENDING', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
     "INSERT INTO bill_record VALUES (1002, 1, 102, '视频会员', 50.00, 'CNY', DATE '2026-01-07', NULL, NULL, 'PAID', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)"
@@ -55,5 +64,39 @@ class StatisticsServiceTests {
         assertThat(shares.get(0).categoryId()).isEqualTo(10L);
         assertThat(shares.get(0).amount()).isEqualByComparingTo(new BigDecimal("150.00"));
         assertThat(shares.get(0).percentage()).isEqualByComparingTo(new BigDecimal("75.00"));
+    }
+
+    @Test
+    void subscriptionMonthlyCostSummarizesActiveRecurringSubscriptions() {
+        UserContext.set(new CurrentUser(1L, "demo", "林然"));
+
+        SubscriptionMonthlyCostVo cost = statisticsService.subscriptionMonthlyCost();
+
+        assertThat(cost.monthlyTotal()).isEqualByComparingTo(new BigDecimal("560.00"));
+        assertThat(cost.annualTotal()).isEqualByComparingTo(new BigDecimal("6720.00"));
+        assertThat(cost.subscriptionCount()).isEqualTo(7);
+        assertThat(cost.items()).hasSize(5);
+        assertThat(cost.items()).extracting(SubscriptionMonthlyCostVo.Item::name)
+            .containsExactly("云服务器", "设计工具", "开发套件", "域名服务", "训练平台");
+        assertThat(cost.items()).extracting(SubscriptionMonthlyCostVo.Item::monthlyAmount)
+            .containsExactly(
+                new BigDecimal("120.00"),
+                new BigDecimal("100.00"),
+                new BigDecimal("100.00"),
+                new BigDecimal("100.00"),
+                new BigDecimal("60.00")
+            );
+    }
+
+    @Test
+    void subscriptionMonthlyCostReturnsEmptySummaryWhenUserHasNoActiveRecurringSubscriptions() {
+        UserContext.set(new CurrentUser(3L, "empty", "空用户"));
+
+        SubscriptionMonthlyCostVo cost = statisticsService.subscriptionMonthlyCost();
+
+        assertThat(cost.monthlyTotal()).isEqualByComparingTo(new BigDecimal("0.00"));
+        assertThat(cost.annualTotal()).isEqualByComparingTo(new BigDecimal("0.00"));
+        assertThat(cost.subscriptionCount()).isZero();
+        assertThat(cost.items()).isEmpty();
     }
 }

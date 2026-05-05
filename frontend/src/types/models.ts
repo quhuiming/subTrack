@@ -79,3 +79,20 @@ export interface Dashboard {
   upcomingSubscriptions: Subscription[]
   recentBills: Bill[]
 }
+
+export interface SubscriptionMonthlyCostItem {
+  subscriptionId: number
+  name: string
+  categoryId: number
+  amount: number
+  cycleType: CycleType
+  monthlyAmount: number
+  nextBillingDate: string
+}
+
+export interface SubscriptionMonthlyCost {
+  monthlyTotal: number
+  annualTotal: number
+  subscriptionCount: number
+  items: SubscriptionMonthlyCostItem[]
+}
