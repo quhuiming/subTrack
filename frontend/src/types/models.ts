@@ -52,6 +52,7 @@ export interface Subscription {
   autoRenew: boolean
   status: SubscriptionStatus
   remark?: string
+  totalPaidAmount?: number
 }
 
 export interface Bill {

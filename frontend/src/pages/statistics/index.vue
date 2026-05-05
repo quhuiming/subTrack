@@ -34,9 +34,12 @@ function barHeight(amount: number) {
 }
 
 function changeMonth(offset: number) {
-  const date = new Date(`${currentMonth.value}-01T00:00:00`)
-  date.setMonth(date.getMonth() + offset)
-  currentMonth.value = date.toISOString().slice(0, 7)
+  const [year, month] = currentMonth.value.split('-').map(Number)
+  const date = new Date()
+  date.setFullYear(year, month - 1 + offset, 1)
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  currentMonth.value = `${y}-${m}`
   load()
 }
 
@@ -50,18 +53,26 @@ function monthText() {
   <view class="page statistics-page">
     <view class="topbar">
       <text class="screen-title">统计</text>
-      <view class="bell">⌾</view>
+      <view class="bell"><uni-icons type="notification" size="24" color="#101828" /></view>
     </view>
 
     <view class="stats-head">
       <view class="switch"><view class="switch-item" :class="{ active: mode === 'month' }" @tap="mode='month'">本月</view><view class="switch-item" :class="{ active: mode === 'year' }" @tap="mode='year'">本年</view></view>
-      <view class="month-nav"><view class="month-arrow" @tap="changeMonth(-1)">‹</view><view class="month-pill">{{ monthText() }}</view><view class="month-arrow" @tap="changeMonth(1)">›</view></view>
+      <view class="month-nav">
+        <view class="month-arrow" @tap="changeMonth(-1)">
+          <uni-icons type="left" size="20" color="#101828" />
+        </view>
+        <view class="month-pill">{{ monthText() }}</view>
+        <view class="month-arrow" @tap="changeMonth(1)">
+          <uni-icons type="right" size="20" color="#101828" />
+        </view>
+      </view>
     </view>
 
     <view class="metric-grid">
-      <SummaryCard title="本月总支出" :value="`¥${overview.monthlyTotal}`" icon="钱" />
-      <SummaryCard title="年度累计支出" :value="`¥${overview.annualTotal}`" tone="blue" icon="柱" />
-      <SummaryCard title="预算使用率" :value="`${overview.budgetUsageRate}%`" tone="warning" icon="图" />
+      <SummaryCard title="本月总支出" :value="`¥${overview.monthlyTotal}`" icon="stat-month" />
+      <SummaryCard title="年度累计支出" :value="`¥${overview.annualTotal}`" tone="blue" icon="stat-year" />
+      <SummaryCard title="预算使用率" :value="`${overview.budgetUsageRate}%`" tone="warning" icon="stat-budget" />
     </view>
 
     <view class="card">
@@ -132,8 +143,8 @@ function monthText() {
 .switch-item { flex: 1; display: flex; align-items: center; justify-content: center; color: #475467; font-weight: 800; border-radius: 14rpx; }
 .switch-item.active { background: #009f95; color: #fff; }
 .month-nav { display: flex; align-items: center; gap: 10rpx; }
-.month-pill, .month-arrow { height: 70rpx; padding: 0 24rpx; border-radius: 999rpx; background: #fff; border: 1px solid #e7ebf2; display: flex; align-items: center; font-weight: 800; }
-.month-arrow { width: 56rpx; padding: 0; justify-content: center; font-size: 42rpx; }
+.month-pill { height: 70rpx; padding: 0 24rpx; border-radius: 999rpx; background: #fff; border: 1px solid #e7ebf2; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+.month-arrow { width: 70rpx; height: 70rpx; padding: 0; border-radius: 50%; background: #fff; border: 1px solid #e7ebf2; display: flex; align-items: center; justify-content: center; }
 .metric-grid { display: grid; grid-template-columns: 1fr; gap: 20rpx; margin-bottom: 24rpx; }
 .category-layout { display: grid; grid-template-columns: 250rpx 1fr; gap: 28rpx; align-items: center; }
 .donut { width: 236rpx; height: 236rpx; border-radius: 50%; background: conic-gradient(#12c7a5 0 34%, #1677ff 34% 64%, #7047eb 64% 80%, #ff8a1f 80% 91%, #ec5b8c 91% 100%); display: flex; align-items: center; justify-content: center; }

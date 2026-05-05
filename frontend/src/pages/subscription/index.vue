@@ -5,6 +5,7 @@ import EmptyState from '../../components/EmptyState.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
 import { listCategories } from '../../api/category'
 import { cancelSubscription, listSubscriptions, pauseSubscription, resumeSubscription } from '../../api/subscription'
+import { useBillStore } from '../../store/bill'
 import type { Category, Subscription } from '../../types/models'
 
 const records = ref<Subscription[]>([])
@@ -114,7 +115,11 @@ async function cancel(item: Subscription) {
 
 const goAdd = () => uni.navigateTo({ url: '/pages/subscription/edit' })
 const goEdit = (id: number) => uni.navigateTo({ url: `/pages/subscription/edit?id=${id}` })
-const goBills = (id: number) => uni.navigateTo({ url: `/pages/bill/index?subscriptionId=${id}` })
+const goBills = (id: number) => {
+  const billStore = useBillStore()
+  billStore.setFilterSubscriptionId(id)
+  uni.switchTab({ url: '/pages/bill/index' })
+}
 const goDetail = (id: number) => uni.navigateTo({ url: `/pages/subscription/detail?id=${id}` })
 const chooseFilter = (filter: string) => { activeFilter.value = filter; load() }
 const activeCategoryName = () => categories.value.find((item) => item.id === categoryId.value)?.name || '全部分类'
@@ -148,11 +153,11 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
   <view class="page subscription-page">
     <view class="topbar">
       <text class="screen-title">订阅</text>
-      <view class="bell">⌾</view>
+      <view class="bell"><uni-icons type="notification" size="24" color="#101828" /></view>
     </view>
 
     <view class="search-shell">
-      <view class="search-icon" />
+      <uni-icons class="search-icon" type="search" size="18" color="#98a2b3" />
       <input v-model="keyword" class="search-input" placeholder="搜索订阅名称、分类" @confirm="load" />
     </view>
 
@@ -165,7 +170,6 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
           :class="[filterClass(filter), { active: activeFilter === filter }]"
           @tap="chooseFilter(filter)"
         >
-          <text class="filter-icon" />
           <text>{{ filter }}</text>
         </view>
       </view>
@@ -176,17 +180,17 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
       <view class="category-select">
         <view class="category-filter" :class="{ open: showCategoryMenu }" @tap="toggleCategoryMenu">
           <text>{{ activeCategoryName() }}</text>
-          <text class="down-icon" />
+          <uni-icons class="down-icon" type="down" size="16" :color="showCategoryMenu ? '#009f95' : '#303848'" />
         </view>
         <view v-if="showCategoryMenu" class="category-menu">
           <view class="category-option" :class="{ active: categoryId === null }" @tap.stop="chooseCategory(null)">
             <text>全部分类</text>
-            <text class="check-icon" />
+            <uni-icons class="check-icon" type="checkmarkempty" size="18" color="#009f95" />
           </view>
           <view v-for="item in categories" :key="item.id" class="category-option" :class="{ active: categoryId === item.id }" @tap.stop="chooseCategory(item.id)">
             <view class="category-dot" :style="{ background: item.color || '#009f95' }" />
             <text>{{ item.name }}</text>
-            <text class="check-icon" />
+            <uni-icons class="check-icon" type="checkmarkempty" size="18" color="#009f95" />
           </view>
         </view>
       </view>
@@ -198,7 +202,7 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
           <view v-if="showSortMenu" class="sort-menu">
             <view v-for="option in sortOptions" :key="option.key" class="sort-option" :class="{ active: sortKey === option.key }" @tap.stop="chooseSort(option.key)">
               <text>{{ option.label }}</text>
-              <text class="check-icon" />
+              <uni-icons class="check-icon" type="checkmarkempty" size="18" color="#009f95" />
             </view>
           </view>
         </view>
@@ -207,7 +211,13 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
 
     <view v-for="(item, index) in records" :key="item.id" class="subscription-card">
       <view class="sub-body" @tap="goDetail(item.id)">
-        <view class="sub-icon" :class="iconClass(index)">{{ iconText(index) }}</view>
+        <view class="sub-icon" :class="iconClass(index)">
+          <svg v-if="index % 5 === 0" viewBox="0 0 24 24" fill="none"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#fff" opacity=".9"/></svg>
+          <svg v-else-if="index % 5 === 1" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <svg v-else-if="index % 5 === 2" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" fill="#fff" opacity=".85"/><circle cx="9" cy="9" r="1.5" fill="#7657ff"/><circle cx="15" cy="15" r="1.5" fill="#7657ff"/><path d="M9 15h6M12 9v6" stroke="#7657ff" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <svg v-else-if="index % 5 === 3" viewBox="0 0 24 24" fill="none"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#fff" opacity=".9"/><text x="12" y="14" text-anchor="middle" font-size="10" font-weight="700" fill="#1271e8" font-family="sans-serif">+</text></svg>
+          <svg v-else viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5" fill="#fff" opacity=".85"/><polygon points="10,8 16,12 10,16" fill="#ff7a1a"/></svg>
+        </view>
         <view class="sub-info">
           <view class="sub-title-row">
             <text class="sub-name">{{ item.name }}</text>
@@ -215,7 +225,6 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
           </view>
           <view class="sub-price-row">
             <text class="sub-price">¥{{ money(item.amount) }}/{{ cycleUnit(item) }}</text>
-            <text class="sub-cycle">{{ cycleLabel(item) }}</text>
           </view>
           <text class="sub-date">下次扣费 {{ item.nextBillingDate }}</text>
           <view class="sub-renew-line">
@@ -224,20 +233,34 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
           </view>
         </view>
         <view class="sub-status">
-          <StatusBadge class="status-chip" :text="item.status" :type="item.status === 'ACTIVE' ? 'success' : item.status === 'PAUSED' ? 'warning' : 'muted'" />
+          <StatusBadge class="status-chip" :class="{ 'active-status': item.status === 'ACTIVE' }" :text="item.status" :type="item.status === 'ACTIVE' ? 'success' : item.status === 'PAUSED' ? 'warning' : 'muted'" />
+          <text v-if="Number(item.totalPaidAmount) > 0" class="spent-amount">累计 ¥{{ Number(item.totalPaidAmount).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) }}</text>
         </view>
       </view>
       <view class="sub-actions">
-        <button @tap="goEdit(item.id)"><text class="action-icon action-edit" /><text>编辑</text></button>
-        <button @tap="goBills(item.id)"><text class="action-icon action-bill" /><text>查看账单</text></button>
-        <button class="toggle-action" @tap="toggle(item)"><text class="action-icon" :class="item.status === 'PAUSED' ? 'action-play' : 'action-pause'" /><text>{{ item.status === 'PAUSED' ? '恢复' : '暂停' }}</text></button>
-        <button class="danger" @tap="cancel(item)"><text class="action-icon action-delete" /><text>{{ item.status === 'CANCELLED' ? '删除' : '取消' }}</text></button>
+        <button class="action-btn action-edit" @tap="goEdit(item.id)">
+          <uni-icons class="action-icon" type="compose" size="17" color="#5e6978" />
+          <text>编辑</text>
+        </button>
+        <button class="action-btn action-bills" @tap="goBills(item.id)">
+          <uni-icons class="action-icon" type="list" size="17" color="#5a7189" />
+          <text>账单</text>
+        </button>
+        <button class="action-btn toggle-action" @tap="toggle(item)">
+          <uni-icons v-if="item.status === 'PAUSED'" class="action-icon" type="paperplane-filled" size="17" color="#009f95" />
+          <uni-icons v-else class="action-icon" type="minus-filled" size="17" color="#c8752b" />
+          <text>{{ item.status === 'PAUSED' ? '恢复' : '暂停' }}</text>
+        </button>
+        <button class="action-btn danger" @tap="cancel(item)">
+          <uni-icons class="action-icon" type="trash" size="17" color="#e11d48" />
+          <text>{{ item.status === 'CANCELLED' ? '删除' : '取消' }}</text>
+        </button>
       </view>
     </view>
 
     <EmptyState v-if="!loading && !records.length" title="暂无订阅" description="添加第一个订阅后，这里会显示真实后端数据。" action-text="添加订阅" @action="goAdd" />
 
-    <view class="fab add-fab" @tap="goAdd" />
+    <view class="fab add-fab" @tap="goAdd"><uni-icons type="plus" size="28" color="#fff" /></view>
   </view>
 </template>
 
@@ -247,66 +270,53 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
   max-width: 430px;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: 48rpx 28rpx 170rpx;
+  padding: 42rpx 28rpx calc(280rpx + env(safe-area-inset-bottom));
   background:
     radial-gradient(circle at 12% 6%, rgba(0, 159, 149, 0.12), transparent 34%),
     linear-gradient(180deg, #fbfcfd 0%, #f4f7fb 100%);
 }
 .subscription-page .topbar {
-  margin-bottom: 26rpx;
+  margin-bottom: 18rpx;
 }
 .subscription-page .screen-title {
   margin-bottom: 0;
-  font-size: 50rpx;
+  font-size: 46rpx;
   letter-spacing: 0;
 }
 .search-shell {
-  height: 92rpx;
+  height: 76rpx;
   box-sizing: border-box;
   background: #fff;
   border: 1px solid #d8dee9;
-  border-radius: 24rpx;
+  border-radius: 18rpx;
   display: flex;
   align-items: center;
-  gap: 18rpx;
-  padding: 0 28rpx;
-  margin-bottom: 24rpx;
+  gap: 14rpx;
+  padding: 0 22rpx;
+  margin-bottom: 14rpx;
   box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.9);
 }
 .search-icon {
-  position: relative;
-  width: 34rpx;
-  height: 34rpx;
-  border: 4rpx solid #98a2b3;
-  border-radius: 50%;
-  box-sizing: border-box;
+  width: 30rpx;
+  height: 30rpx;
   flex: 0 0 auto;
-}
-.search-icon::after {
-  content: '';
-  position: absolute;
-  right: -9rpx;
-  bottom: -7rpx;
-  width: 14rpx;
-  height: 4rpx;
-  border-radius: 999rpx;
-  background: #98a2b3;
-  transform: rotate(45deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .search-input {
   flex: 1;
-  height: 88rpx;
+  height: 72rpx;
   min-width: 0;
   color: #101828;
-  font-size: 30rpx;
+  font-size: 27rpx;
   font-weight: 600;
 }
 .filter-scroll {
   width: 100%;
-  height: 62rpx;
+  height: 52rpx;
   white-space: nowrap;
-  margin-bottom: 20rpx;
-  overflow: hidden;
+  margin-bottom: 12rpx;
 }
 .filter-scroll ::-webkit-scrollbar {
   display: none;
@@ -315,119 +325,33 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
 }
 .filter-row {
   width: max-content;
-  height: 62rpx;
+  height: 52rpx;
   display: flex;
-  gap: 16rpx;
+  gap: 12rpx;
 }
 .filter-chip {
-  height: 60rpx;
+  height: 48rpx;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10rpx;
-  padding: 0 22rpx;
+  padding: 0 18rpx;
   border-radius: 999rpx;
   background: #fff;
   border: 1px solid #e3e8f0;
   color: #475467;
-  font-size: 24rpx;
+  font-size: 23rpx;
   line-height: 1;
   font-weight: 800;
   white-space: nowrap;
   flex: 0 0 auto;
-  box-shadow: 0 6rpx 18rpx rgba(18, 32, 56, 0.04);
+  box-shadow: none;
 }
 .filter-chip.active {
   background: linear-gradient(135deg, #11b9ac, #009f95);
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 12rpx 24rpx rgba(0, 159, 149, 0.24);
-}
-.filter-icon {
-  position: relative;
-  width: 22rpx;
-  height: 22rpx;
-  border-radius: 50%;
-  flex: 0 0 auto;
-}
-.filter-all .filter-icon {
-  display: none;
-}
-.filter-due .filter-icon {
-  border: 3rpx solid #ff6a00;
-}
-.filter-due .filter-icon::before,
-.filter-paused .filter-icon::before,
-.filter-paused .filter-icon::after {
-  content: '';
-  position: absolute;
-  top: 5rpx;
-  width: 4rpx;
-  height: 10rpx;
-  border-radius: 999rpx;
-  background: #ff6a00;
-}
-.filter-due .filter-icon::before {
-  left: 8rpx;
-}
-.filter-renew .filter-icon::before {
-  content: '';
-  position: absolute;
-  left: 2rpx;
-  top: 4rpx;
-  width: 16rpx;
-  height: 13rpx;
-  border: 3rpx solid #12b76a;
-  border-right-color: transparent;
-  border-radius: 50%;
-}
-.filter-renew .filter-icon::after {
-  content: '';
-  position: absolute;
-  right: 1rpx;
-  top: 2rpx;
-  width: 0;
-  height: 0;
-  border-left: 8rpx solid #12b76a;
-  border-top: 5rpx solid transparent;
-  border-bottom: 5rpx solid transparent;
-}
-.filter-paused .filter-icon {
-  background: #ff6a00;
-}
-.filter-paused .filter-icon::before {
-  left: 7rpx;
-  background: #fff;
-}
-.filter-paused .filter-icon::after {
-  right: 7rpx;
-  background: #fff;
-}
-.filter-cancelled .filter-icon {
-  background: #667085;
-}
-.filter-cancelled .filter-icon::before,
-.filter-cancelled .filter-icon::after {
-  content: '';
-  position: absolute;
-  left: 6rpx;
-  top: 10rpx;
-  width: 12rpx;
-  height: 4rpx;
-  border-radius: 999rpx;
-  background: #fff;
-  transform: rotate(45deg);
-}
-.filter-cancelled .filter-icon::after {
-  transform: rotate(-45deg);
-}
-.filter-chip.active.filter-renew .filter-icon::before {
-  border-color: #fff;
-  border-right-color: transparent;
-}
-.filter-chip.active.filter-renew .filter-icon::after {
-  border-left-color: #fff;
+  box-shadow: 0 8rpx 18rpx rgba(0, 159, 149, 0.18);
 }
 .sub-toolbar {
   position: relative;
@@ -435,7 +359,7 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 18rpx;
+  margin-bottom: 12rpx;
 }
 .dropdown-mask {
   position: fixed;
@@ -448,42 +372,40 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
   flex: 0 0 auto;
 }
 .category-filter {
-  height: 56rpx;
+  height: 48rpx;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 12rpx;
-  padding: 0 24rpx;
+  gap: 8rpx;
+  padding: 0 18rpx;
   border-radius: 999rpx;
   background: #f1f3f6;
   color: #303848;
-  font-size: 26rpx;
+  font-size: 24rpx;
   font-weight: 700;
-  box-shadow: 0 8rpx 18rpx rgba(18, 32, 56, 0.04);
+  box-shadow: none;
   transition: background 160ms ease, box-shadow 160ms ease;
 }
 .category-filter.open {
   background: #e5f8f6;
   color: #009f95;
-  box-shadow: 0 10rpx 24rpx rgba(0, 159, 149, 0.12);
+  box-shadow: 0 6rpx 16rpx rgba(0, 159, 149, 0.1);
 }
 .down-icon {
-  width: 13rpx;
-  height: 13rpx;
-  border-right: 3rpx solid #303848;
-  border-bottom: 3rpx solid #303848;
-  transform: rotate(45deg);
-  margin-top: -5rpx;
+  width: 24rpx;
+  height: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 160ms ease;
 }
 .category-filter.open .down-icon {
-  border-color: #009f95;
-  transform: rotate(225deg);
-  margin-top: 5rpx;
+  transform: rotate(180deg);
 }
 .category-menu {
   position: absolute;
   left: 0;
-  top: 68rpx;
+  top: 60rpx;
   z-index: 13;
   width: 270rpx;
   max-height: 420rpx;
@@ -519,47 +441,38 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
   flex: 0 0 auto;
 }
 .check-icon {
-  position: relative;
-  width: 18rpx;
-  height: 18rpx;
+  width: 24rpx;
+  height: 24rpx;
   margin-left: auto;
   opacity: 0;
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .category-option.active .check-icon {
   opacity: 1;
 }
-.check-icon::before {
-  content: '';
-  position: absolute;
-  left: 3rpx;
-  top: 3rpx;
-  width: 11rpx;
-  height: 7rpx;
-  border-left: 3rpx solid #009f95;
-  border-bottom: 3rpx solid #009f95;
-  transform: rotate(-45deg);
-}
 .toolbar-right {
   display: flex;
   align-items: center;
-  gap: 20rpx;
+  gap: 12rpx;
   color: #667085;
-  font-size: 25rpx;
+  font-size: 23rpx;
   font-weight: 700;
 }
 .toolbar-divider {
   width: 1px;
-  height: 30rpx;
+  height: 24rpx;
   background: #d7dde7;
 }
 .sort-control {
-  height: 56rpx;
+  height: 48rpx;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 10rpx;
-  padding: 0 8rpx;
+  gap: 8rpx;
+  padding: 0 6rpx;
   border-radius: 14rpx;
   color: #667085;
   white-space: nowrap;
@@ -573,15 +486,15 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
 }
 .sort-icon {
   position: relative;
-  width: 28rpx;
-  height: 24rpx;
+  width: 24rpx;
+  height: 22rpx;
 }
 .sort-icon::before {
   content: '';
   position: absolute;
   left: 0;
   top: 3rpx;
-  width: 20rpx;
+  width: 18rpx;
   height: 3rpx;
   border-radius: 999rpx;
   background: #667085;
@@ -601,7 +514,7 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
 .sort-menu {
   position: absolute;
   right: 0;
-  top: 68rpx;
+  top: 60rpx;
   z-index: 13;
   width: 230rpx;
   box-sizing: border-box;
@@ -630,28 +543,34 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
 }
 .subscription-card {
   background: #fff;
-  border: 1px solid rgba(231, 235, 242, 0.95);
-  border-radius: 20rpx;
-  box-shadow: 0 10rpx 26rpx rgba(18, 32, 56, 0.07);
+  border: 1px solid rgba(231, 235, 242, 0.86);
+  border-radius: 18rpx;
+  box-shadow: 0 8rpx 22rpx rgba(18, 32, 56, 0.055);
   overflow: hidden;
-  margin-bottom: 18rpx;
+  margin-bottom: 16rpx;
 }
 .sub-body {
   position: relative;
   display: grid;
-  grid-template-columns: 84rpx minmax(0, 1fr);
-  gap: 18rpx;
-  padding: 24rpx 24rpx 22rpx;
+  grid-template-columns: 76rpx minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16rpx;
+  padding: 22rpx 22rpx 18rpx;
 }
 .sub-icon {
   position: relative;
-  width: 84rpx;
-  height: 84rpx;
-  border-radius: 16rpx;
-  color: transparent;
-  font-size: 0;
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 15rpx;
   overflow: hidden;
-  box-shadow: 0 10rpx 20rpx rgba(18, 32, 56, 0.09);
+  box-shadow: 0 8rpx 16rpx rgba(18, 32, 56, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sub-icon svg {
+  width: 43rpx;
+  height: 43rpx;
 }
 .sub-icon-cloud,
 .sub-icon-drive {
@@ -667,312 +586,171 @@ function chooseSort(key: typeof sortOptions[number]['key']) {
   background: linear-gradient(135deg, #ff7a1a, #ff5a00);
 }
 .sub-icon-cloud::before,
-.sub-icon-drive::before {
-  content: '';
-  position: absolute;
-  left: 18rpx;
-  top: 43rpx;
-  width: 48rpx;
-  height: 22rpx;
-  border-radius: 18rpx;
-  background: #fff;
-}
-.sub-icon-cloud::after {
-  content: '';
-  position: absolute;
-  left: 25rpx;
-  top: 30rpx;
-  width: 24rpx;
-  height: 24rpx;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 19rpx 7rpx 0 2rpx #fff;
-}
-.sub-icon-domain::before {
-  content: '';
-  position: absolute;
-  left: 18rpx;
-  top: 18rpx;
-  width: 48rpx;
-  height: 48rpx;
-  border: 6rpx solid #fff;
-  border-radius: 50%;
-  box-sizing: border-box;
-}
-.sub-icon-domain::after {
-  content: '';
-  position: absolute;
-  left: 24rpx;
-  top: 21rpx;
-  width: 36rpx;
-  height: 42rpx;
-  border-left: 5rpx solid #fff;
-  border-right: 5rpx solid #fff;
-  border-radius: 50%;
-  box-shadow: 0 14rpx 0 -11rpx #fff, 0 28rpx 0 -11rpx #fff;
-}
-.sub-icon-ai::before {
-  content: '';
-  position: absolute;
-  left: 25rpx;
-  top: 28rpx;
-  width: 35rpx;
-  height: 31rpx;
-  border-radius: 9rpx;
-  background: #fff;
-}
-.sub-icon-ai::after {
-  content: '';
-  position: absolute;
-  left: 18rpx;
-  top: 39rpx;
-  width: 48rpx;
-  height: 11rpx;
-  border-left: 8rpx solid #fff;
-  border-right: 8rpx solid #fff;
-  box-sizing: border-box;
-  box-shadow: 16rpx -20rpx 0 -12rpx #fff, 16rpx 20rpx 0 -12rpx #fff;
-}
-.sub-icon-drive::after {
-  content: '+';
-  position: absolute;
-  left: 33rpx;
-  top: 20rpx;
-  color: #1271e8;
-  background: #fff;
-  width: 24rpx;
-  height: 24rpx;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24rpx;
-  font-weight: 900;
-}
-.sub-icon-video::before {
-  content: '';
-  position: absolute;
-  left: 22rpx;
-  top: 22rpx;
-  width: 40rpx;
-  height: 40rpx;
-  border-radius: 9rpx;
-  border: 6rpx solid #fff;
-  box-sizing: border-box;
-}
+.sub-icon-drive::before,
+.sub-icon-domain::before,
+.sub-icon-domain::after,
+.sub-icon-ai::before,
+.sub-icon-ai::after,
+.sub-icon-drive::after,
+.sub-icon-video::before,
 .sub-icon-video::after {
-  content: '';
-  position: absolute;
-  left: 38rpx;
-  top: 34rpx;
-  width: 0;
-  height: 0;
-  border-left: 15rpx solid #fff;
-  border-top: 9rpx solid transparent;
-  border-bottom: 9rpx solid transparent;
+  display: none;
 }
-.sub-info { min-width: 0; }
-.sub-title-row { display: flex; align-items: center; gap: 12rpx; min-width: 0; padding-right: 92rpx; }
+.sub-info { min-width: 0; padding-top: 1rpx; }
+.sub-title-row { display: flex; align-items: center; gap: 10rpx; min-width: 0; padding-right: 0; }
 .sub-name {
-  max-width: 210rpx;
+  max-width: 220rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: #101828;
-  font-size: 30rpx;
-  font-weight: 900;
+  font-size: 29rpx;
+  font-weight: 850;
+  line-height: 1.15;
 }
 .category-pill {
-  height: 32rpx;
-  padding: 0 12rpx;
+  height: 30rpx;
+  padding: 0 10rpx;
   border-radius: 8rpx;
-  background: #eaf2ff;
-  color: #1677ff;
+  background: #f0f6f7;
+  color: #537078;
   font-size: 20rpx;
-  font-weight: 800;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
   flex: 0 0 auto;
 }
-.sub-price-row { display: flex; align-items: baseline; gap: 20rpx; margin-top: 12rpx; }
-.sub-price { color: #009f95; font-size: 35rpx; line-height: 1; font-weight: 900; }
-.sub-cycle { color: #667085; font-size: 24rpx; font-weight: 700; }
-.sub-date { display: block; color: #667085; font-size: 24rpx; margin-top: 11rpx; white-space: nowrap; }
+.sub-price-row { display: flex; align-items: baseline; gap: 16rpx; margin-top: 10rpx; }
+.sub-price { color: #009f95; font-size: 33rpx; line-height: 1.05; font-weight: 900; }
+.sub-date { display: block; color: #7b8494; font-size: 23rpx; margin-top: 9rpx; line-height: 1.2; white-space: nowrap; }
 .sub-status {
-  position: absolute;
-  right: 24rpx;
-  top: 24rpx;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 8rpx;
+  min-width: 100rpx;
+  padding-top: 0;
+  text-align: right;
 }
 .status-chip {
-  height: 38rpx;
-  min-width: 72rpx;
-  padding: 0 14rpx;
-  font-size: 22rpx;
+  height: 34rpx;
+  min-width: 64rpx;
+  padding: 0 12rpx;
+  font-size: 20rpx;
+}
+.active-status {
+  color: #53786f;
+  background: #edf7f4;
+  font-weight: 700;
+}
+.sub-status :deep(.active-status) {
+  color: #53786f;
+  background: #edf7f4;
+  font-weight: 700;
+}
+.sub-renew-line :deep(.renew-chip) {
+  height: 30rpx;
+  min-width: 58rpx;
+  padding: 0 10rpx;
+  color: #60766f;
+  background: #eef7f4;
+  font-size: 19rpx;
+  font-weight: 700;
+}
+.spent-amount {
+  color: #8a94a3;
+  font-size: 21rpx;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-align: right;
 }
 .sub-renew-line {
   display: flex;
   align-items: center;
-  gap: 12rpx;
-  margin-top: 12rpx;
-  color: #667085;
-  font-size: 23rpx;
-  font-weight: 700;
+  gap: 10rpx;
+  margin-top: 10rpx;
+  color: #7b8494;
+  font-size: 22rpx;
+  font-weight: 650;
   white-space: nowrap;
 }
 .sub-actions {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  border-top: 1px solid #e7ebf2;
-  background: #fbfcfe;
+  gap: 0;
+  border-top: 1px solid rgba(231, 235, 242, 0.78);
+  background: #fff;
+  padding: 8rpx 12rpx 10rpx;
 }
 .sub-actions button {
-  height: 68rpx;
+  min-width: 0;
+  height: 58rpx;
+  box-sizing: border-box;
   background: transparent;
   color: #475467;
-  font-size: 23rpx;
+  font-size: 21rpx;
   font-weight: 700;
-  border-right: 1px solid #edf1f5;
-  border-radius: 0;
+  border: 0;
+  border-radius: 12rpx;
   box-shadow: none;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  padding: 0 6rpx;
+  line-height: 1;
+  transition: background 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+.sub-actions button:active {
+  background: #f3f6f8;
+  opacity: 0.88;
+}
+.sub-actions .action-edit { color: #5e6978; }
+.sub-actions .action-bills {
+  color: #5a7189;
+  background: transparent;
+}
+.sub-actions .toggle-action {
+  color: #c8752b;
+  background: transparent;
+}
+.sub-actions .danger {
+  color: #e11d48;
+  background: transparent;
+}
+.sub-actions button text {
+  min-width: 0;
+  font-size: 21rpx;
+  line-height: 1;
+  white-space: nowrap;
+}
+.action-icon {
+  width: 28rpx;
+  height: 28rpx;
+  border-radius: 50%;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9rpx;
-}
-.sub-actions button:last-child { border-right: 0; }
-.sub-actions .toggle-action { color: #ff6a00; }
-.sub-actions .danger { color: #ff2d2d; }
-.action-icon {
-  position: relative;
-  width: 24rpx;
-  height: 24rpx;
   flex: 0 0 auto;
-  display: inline-flex;
 }
-.action-edit::before {
-  content: '';
-  position: absolute;
-  left: 4rpx;
-  top: 2rpx;
-  width: 8rpx;
-  height: 22rpx;
-  border: 3rpx solid #667085;
-  border-top: 0;
-  transform: rotate(42deg);
-  border-radius: 2rpx;
-}
-.action-edit::after {
-  content: '';
-  position: absolute;
-  left: 1rpx;
-  bottom: 0;
-  width: 20rpx;
-  height: 3rpx;
-  border-radius: 999rpx;
-  background: #667085;
-}
-.action-bill::before {
-  content: '';
-  position: absolute;
-  left: 5rpx;
-  top: 2rpx;
-  width: 15rpx;
-  height: 20rpx;
-  border: 3rpx solid #667085;
-  border-radius: 3rpx;
-}
-.action-bill::after {
-  content: '';
-  position: absolute;
-  left: 10rpx;
-  top: 9rpx;
-  width: 8rpx;
-  height: 3rpx;
-  background: #667085;
-  box-shadow: 0 7rpx 0 #667085;
-}
-.action-pause::before,
-.action-pause::after {
-  content: '';
-  position: absolute;
-  top: 5rpx;
-  width: 5rpx;
-  height: 14rpx;
-  border-radius: 999rpx;
-  background: #ff6a00;
-}
-.action-pause::before { left: 7rpx; }
-.action-pause::after { right: 7rpx; }
-.action-play::before {
-  content: '';
-  position: absolute;
-  left: 6rpx;
-  top: 3rpx;
-  width: 18rpx;
-  height: 18rpx;
-  border: 3rpx solid #009f95;
-  border-radius: 50%;
-}
-.action-play::after {
-  content: '';
-  position: absolute;
-  left: 14rpx;
-  top: 9rpx;
-  width: 0;
-  height: 0;
-  border-left: 8rpx solid #009f95;
-  border-top: 5rpx solid transparent;
-  border-bottom: 5rpx solid transparent;
-}
-.action-delete::before {
-  content: '';
-  position: absolute;
-  left: 7rpx;
-  top: 8rpx;
-  width: 12rpx;
-  height: 14rpx;
-  border: 3rpx solid #ff2d2d;
-  border-top: 0;
-  border-radius: 0 0 3rpx 3rpx;
-}
-.action-delete::after {
-  content: '';
-  position: absolute;
-  left: 5rpx;
-  top: 4rpx;
-  width: 16rpx;
-  height: 3rpx;
-  border-radius: 999rpx;
-  background: #ff2d2d;
-  box-shadow: 5rpx -4rpx 0 -1rpx #ff2d2d;
-}
+.action-bills .action-icon,
+.toggle-action .action-icon,
+.danger .action-icon { background: transparent; }
 .subscription-page .fab {
   position: fixed;
   left: calc(50% + 126px);
   right: auto;
-  bottom: 128rpx;
-  width: 88rpx;
-  height: 88rpx;
+  bottom: calc(112rpx + env(safe-area-inset-bottom));
+  width: 86rpx;
+  height: 86rpx;
   border-radius: 50%;
   background: linear-gradient(135deg, #11b9ac, #009f95);
   box-shadow: 0 16rpx 32rpx rgba(0, 159, 149, 0.34);
-}
-.add-fab::before,
-.add-fab::after {
-  content: '';
-  position: absolute;
-  left: 27rpx;
-  top: 42rpx;
-  width: 34rpx;
-  height: 6rpx;
-  border-radius: 999rpx;
-  background: #fff;
-}
-.add-fab::after {
-  transform: rotate(90deg);
 }
 @media (max-width: 430px) {
   .subscription-page .fab {

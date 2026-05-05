@@ -167,6 +167,6 @@ public class StatisticsService {
     }
 
     private SubscriptionVo subVo(Subscription s) {
-        return new SubscriptionVo(s.getId(), s.getName(), s.getCategoryId(), s.getAmount(), s.getCurrency(), s.getCycleType(), s.getNextBillingDate(), s.getBillingDay(), s.getPaymentMethodId(), s.getAutoRenew() == 1, s.getStatus(), s.getRemark());
+        return new SubscriptionVo(s.getId(), s.getName(), s.getCategoryId(), s.getAmount(), s.getCurrency(), s.getCycleType(), s.getNextBillingDate(), s.getBillingDay(), s.getPaymentMethodId(), s.getAutoRenew() == 1, s.getStatus(), s.getRemark(), BigDecimal.ZERO);
     }
 }

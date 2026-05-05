@@ -31,7 +31,7 @@ onShow(async () => {
   <view class="page profile-page">
     <view class="topbar">
       <text class="screen-title">我的</text>
-      <view class="bell">⌾</view>
+      <view class="bell"><uni-icons type="notification" size="24" color="#101828" /></view>
     </view>
 
     <view class="profile-card">

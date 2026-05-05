@@ -103,7 +103,7 @@ const choosePayment = (id?: number) => {
   <view class="page subscription-edit-page">
     <view class="topbar">
       <text class="screen-title">{{ id ? '编辑订阅' : '添加订阅' }}</text>
-      <view class="bell" @tap="save">✓</view>
+      <view class="bell" @tap="save"><uni-icons type="checkmarkempty" size="24" color="#101828" /></view>
     </view>
     <view v-if="openMenu" class="dropdown-mask" @tap="closeMenu" />
     <view class="card form-card">
@@ -116,13 +116,13 @@ const choosePayment = (id?: number) => {
             <view class="select-dot" :style="{ background: categories.find((item) => item.id === form.categoryId)?.color || '#009f95' }" />
             <text>{{ categoryName() }}</text>
           </view>
-          <text class="down-icon" />
+          <uni-icons class="down-icon" type="down" size="16" :color="openMenu === 'category' ? '#009f95' : '#667085'" />
         </view>
         <view v-if="openMenu === 'category'" class="dropdown-menu">
           <view v-for="item in categories" :key="item.id" class="dropdown-option" :class="{ active: form.categoryId === item.id }" @tap.stop="chooseCategory(item.id)">
             <view class="select-dot" :style="{ background: item.color || '#009f95' }" />
             <text>{{ item.name }}</text>
-            <text class="check-icon" />
+            <uni-icons class="check-icon" type="checkmarkempty" size="18" color="#009f95" />
           </view>
         </view>
       </view>
@@ -135,19 +135,19 @@ const choosePayment = (id?: number) => {
         <text class="form-label">周期</text>
         <view class="select-control" :class="{ open: openMenu === 'cycle' }" @tap="toggleMenu('cycle')">
           <view class="select-left"><text>{{ cycleName() }}</text></view>
-          <text class="down-icon" />
+          <uni-icons class="down-icon" type="down" size="16" :color="openMenu === 'cycle' ? '#009f95' : '#667085'" />
         </view>
         <view v-if="openMenu === 'cycle'" class="dropdown-menu">
           <view v-for="(label, index) in cycleLabels" :key="cycles[index]" class="dropdown-option" :class="{ active: form.cycleType === cycles[index] }" @tap.stop="chooseCycle(cycles[index])">
             <text>{{ label }}</text>
-            <text class="check-icon" />
+            <uni-icons class="check-icon" type="checkmarkempty" size="18" color="#009f95" />
           </view>
         </view>
       </view>
       <text class="form-label">下次扣费日期</text>
       <picker mode="date" :value="form.nextBillingDate" :start="today" @change="changeNextBillingDate">
         <view class="date-control">
-          <view class="calendar-icon"><view class="calendar-head" /></view>
+          <view class="calendar-icon"><uni-icons type="calendar-filled" size="24" color="#12b76a" /></view>
           <view>
             <text class="date-value">{{ form.nextBillingDate || '请选择下次扣费日期' }}</text>
             <text class="date-hint">点击选择日期</text>
@@ -158,16 +158,16 @@ const choosePayment = (id?: number) => {
         <text class="form-label">支付方式</text>
         <view class="select-control" :class="{ open: openMenu === 'payment' }" @tap="toggleMenu('payment')">
           <view class="select-left"><text>{{ paymentName() }}</text></view>
-          <text class="down-icon" />
+          <uni-icons class="down-icon" type="down" size="16" :color="openMenu === 'payment' ? '#009f95' : '#667085'" />
         </view>
         <view v-if="openMenu === 'payment'" class="dropdown-menu">
           <view class="dropdown-option" :class="{ active: !form.paymentMethodId }" @tap.stop="choosePayment(undefined)">
             <text>不指定支付方式</text>
-            <text class="check-icon" />
+            <uni-icons class="check-icon" type="checkmarkempty" size="18" color="#009f95" />
           </view>
           <view v-for="item in payments" :key="item.id" class="dropdown-option" :class="{ active: form.paymentMethodId === item.id }" @tap.stop="choosePayment(item.id)">
             <text>{{ item.name }}</text>
-            <text class="check-icon" />
+            <uni-icons class="check-icon" type="checkmarkempty" size="18" color="#009f95" />
           </view>
         </view>
       </view>
@@ -270,18 +270,16 @@ const choosePayment = (id?: number) => {
   flex: 0 0 auto;
 }
 .down-icon {
-  width: 14rpx;
-  height: 14rpx;
-  border-right: 3rpx solid #667085;
-  border-bottom: 3rpx solid #667085;
-  transform: rotate(45deg);
-  margin-top: -6rpx;
+  width: 28rpx;
+  height: 28rpx;
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 160ms ease;
 }
 .select-control.open .down-icon {
-  border-color: #009f95;
-  transform: rotate(225deg);
-  margin-top: 5rpx;
+  transform: rotate(180deg);
 }
 .dropdown-mask {
   position: fixed;
@@ -322,26 +320,17 @@ const choosePayment = (id?: number) => {
   color: #008b83;
 }
 .check-icon {
-  position: relative;
-  width: 18rpx;
-  height: 18rpx;
+  width: 24rpx;
+  height: 24rpx;
   margin-left: auto;
   opacity: 0;
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .dropdown-option.active .check-icon {
   opacity: 1;
-}
-.check-icon::before {
-  content: '';
-  position: absolute;
-  left: 3rpx;
-  top: 3rpx;
-  width: 11rpx;
-  height: 7rpx;
-  border-left: 3rpx solid #009f95;
-  border-bottom: 3rpx solid #009f95;
-  transform: rotate(-45deg);
 }
 .date-control {
   display: flex;
@@ -350,29 +339,14 @@ const choosePayment = (id?: number) => {
   padding: 16rpx 22rpx;
 }
 .calendar-icon {
-  position: relative;
   width: 48rpx;
   height: 46rpx;
   border-radius: 8rpx;
-  background: #12b76a;
-  overflow: hidden;
   flex: 0 0 auto;
-}
-.calendar-head {
-  width: 100%;
-  height: 12rpx;
-  background: #08a85b;
-}
-.calendar-icon::after {
-  content: '';
-  position: absolute;
-  left: 12rpx;
-  top: 22rpx;
-  width: 6rpx;
-  height: 6rpx;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 12rpx 0 0 #fff, 24rpx 0 0 #fff, 0 12rpx 0 #fff, 12rpx 12rpx 0 #fff, 24rpx 12rpx 0 #fff;
+  background: #e9faf2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .date-value {
   display: block;

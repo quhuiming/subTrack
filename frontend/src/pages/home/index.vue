@@ -42,6 +42,11 @@ onShow(async () => {
 
 const money = (amount: number | string) => {
   const value = Number(amount || 0)
+  if (value >= 1_000_000) {
+    return `¥${(value / 10_000).toFixed(1)}万`
+  } else if (value >= 10_000) {
+    return `¥${(value / 10_000).toFixed(2)}万`
+  }
   return `¥${value.toLocaleString('zh-CN', { maximumFractionDigits: value % 1 === 0 ? 0 : 2 })}`
 }
 const cycleText = (cycleType: Subscription['cycleType']) => cycleType === 'YEARLY' ? '年' : '月'
@@ -90,7 +95,7 @@ const showCalendarToast = () => uni.showToast({ title: '日历将在后续版本
         <text class="screen-title">首页</text>
         <text class="subtitle">本月支出概览</text>
       </view>
-      <view class="bell">⌾</view>
+      <view class="bell"><uni-icons type="notification" size="24" color="#101828" /></view>
     </view>
 
     <view class="summary-grid">
@@ -115,10 +120,7 @@ const showCalendarToast = () => uni.showToast({ title: '日历将在后续版本
           <text class="quick-label">添加账单</text>
         </view>
         <view class="quick-item quick-green" @tap="showCalendarToast">
-          <view class="quick-symbol calendar-symbol">
-            <view class="calendar-head" />
-            <view class="calendar-grid"><text /><text /><text /><text /><text /><text /></view>
-          </view>
+          <view class="quick-symbol calendar-symbol"></view>
           <text class="quick-label">查看日历</text>
         </view>
         <view class="quick-item quick-chart" @tap="goStats">
@@ -344,28 +346,35 @@ const showCalendarToast = () => uni.showToast({ title: '日历将在后续版本
 }
 .calendar-symbol {
   width: 44rpx;
-  height: 42rpx;
-  border-radius: 6rpx;
-  background: #12b76a;
+  height: 44rpx;
+  border-radius: 10rpx;
+  background: #fff;
+  box-shadow: 0 6rpx 14rpx rgba(18, 183, 106, 0.2);
+  position: relative;
   overflow: hidden;
 }
-.calendar-head {
-  width: 100%;
-  height: 11rpx;
-  background: #08a85b;
+.calendar-symbol::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 13rpx;
+  background: linear-gradient(135deg, #12b76a, #08a85b);
+  border-radius: 10rpx 10rpx 0 0;
 }
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 6rpx);
-  gap: 5rpx 8rpx;
-  justify-content: center;
-  padding-top: 7rpx;
-}
-.calendar-grid text {
-  width: 6rpx;
-  height: 6rpx;
-  border-radius: 50%;
-  background: #fff;
+.calendar-symbol::after {
+  content: '31';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5rpx;
+  text-align: center;
+  font-size: 18rpx;
+  font-weight: 700;
+  color: #12b76a;
+  letter-spacing: 0;
+  line-height: 1;
 }
 .chart-symbol {
   width: 48rpx;

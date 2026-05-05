@@ -15,6 +15,7 @@ public record SubscriptionVo(
     Long paymentMethodId,
     Boolean autoRenew,
     String status,
-    String remark
+    String remark,
+    BigDecimal totalPaidAmount
 ) {
 }

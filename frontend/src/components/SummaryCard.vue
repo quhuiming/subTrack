@@ -1,16 +1,32 @@
 <script setup lang="ts">
-defineProps<{
+const props = defineProps<{
   title: string
   value: string | number
   subText?: string
   tone?: 'primary' | 'warning' | 'danger' | 'blue' | 'green'
   icon?: string
 }>()
+
+const uniIconMap: Record<string, string> = {
+  'stat-month': 'wallet-filled',
+  'stat-year': 'calendar-filled',
+  'stat-budget': 'tune-filled'
+}
+
+const uniIconType = () => props.icon ? uniIconMap[props.icon] : ''
+const uniIconColor = () => {
+  if (props.tone === 'blue') return '#1677ff'
+  if (props.tone === 'warning') return '#ff6a00'
+  if (props.tone === 'danger') return '#ec3f6b'
+  if (props.tone === 'green') return '#12b76a'
+  return '#009f95'
+}
 </script>
 
 <template>
   <view class="summary-card">
     <view v-if="icon" class="summary-icon" :class="[`tone-${tone || 'primary'}`, `summary-icon-${icon}`]">
+      <uni-icons v-if="uniIconType()" class="summary-uni-icon" :type="uniIconType()" size="28" :color="uniIconColor()" />
       <text class="summary-icon-text">{{ icon }}</text>
     </view>
     <view class="summary-copy">
@@ -33,6 +49,7 @@ defineProps<{
   border-radius: 20rpx;
   box-shadow: 0 14rpx 34rpx rgba(18, 32, 56, 0.1);
   padding: 30rpx 30rpx;
+  overflow: hidden;
 }
 .summary-icon {
   position: relative;
@@ -50,25 +67,44 @@ defineProps<{
 .summary-icon-text {
   display: none;
 }
+.summary-uni-icon {
+  position: relative;
+  z-index: 2;
+  width: 54rpx;
+  height: 54rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .summary-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   min-width: 0;
 }
 .summary-title {
   display: block;
+  max-width: 100%;
   color: #3f4858;
   font-size: 30rpx;
   line-height: 1.2;
   font-weight: 500;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .summary-value {
   display: block;
+  max-width: 100%;
   margin-top: 12rpx;
-  font-size: 56rpx;
-  line-height: 1;
+  font-size: 48rpx;
+  line-height: 1.12;
   font-weight: 900;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
+  white-space: normal;
+  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 .summary-sub {
   display: block;
@@ -86,6 +122,53 @@ defineProps<{
 .summary-icon.tone-danger { background: #ffe7ef; }
 .summary-icon.tone-blue { background: #e8f2ff; }
 .summary-icon.tone-green { background: #e7f8ef; }
+.summary-icon-stat-month,
+.summary-icon-stat-year,
+.summary-icon-stat-budget {
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.86),
+    inset 0 -10rpx 20rpx rgba(255, 255, 255, 0.45),
+    0 12rpx 24rpx rgba(18, 32, 56, 0.08);
+}
+.summary-icon-stat-month::before,
+.summary-icon-stat-year::before,
+.summary-icon-stat-budget::before {
+  content: '';
+  position: absolute;
+  inset: 17rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 4rpx 12rpx rgba(18, 32, 56, 0.06);
+}
+.summary-icon-stat-month::after,
+.summary-icon-stat-year::after,
+.summary-icon-stat-budget::after {
+  content: '';
+  position: absolute;
+  right: 18rpx;
+  top: 18rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.18;
+}
+.summary-icon-stat-month {
+  background:
+    radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.92), transparent 32%),
+    linear-gradient(145deg, #dff8f4 0%, #c7f0ec 100%);
+}
+.summary-icon-stat-year {
+  background:
+    radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.92), transparent 32%),
+    linear-gradient(145deg, #e8f2ff 0%, #d6e9ff 100%);
+}
+.summary-icon-stat-budget {
+  background:
+    radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.92), transparent 32%),
+    linear-gradient(145deg, #fff1e6 0%, #ffe4cf 100%);
+}
 .summary-icon-wallet::before {
   content: '';
   position: absolute;
@@ -171,8 +254,8 @@ defineProps<{
 .summary-icon-clock::after {
   content: '';
   position: absolute;
-  left: 48rpx;
-  top: 39rpx;
+  left: 44rpx;
+  top: 29rpx;
   width: 15rpx;
   height: 20rpx;
   border-left: 5rpx solid #fff;
